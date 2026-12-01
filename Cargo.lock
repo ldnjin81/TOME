@@ -729,9 +729,9 @@ dependencies = [
 
 [[package]]
 name = "crossbeam-utils"
-version = "0.8.21"
+version = "0.8.23"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d0a5c400df2834b80a4c3327b3aad3a4c4cd4de0629063962b03235697506a28"
+checksum = "a31eee39dddec8330830986fcd7625edb5a24ec90ea038215273bbc3adb08ac6"
 
 [[package]]
 name = "crypto-common"
@@ -2412,7 +2412,7 @@ checksum = "5e5032e24019045c762d3c0f28f5b6b8bbf38563a65908389bf7978758920897"
 
 [[package]]
 name = "lore"
-version = "0.12.1-nightly"
+version = "0.13.1-nightly"
 dependencies = [
  "bitcode",
  "bytes",
@@ -2442,7 +2442,7 @@ dependencies = [
 
 [[package]]
 name = "lore-base"
-version = "0.12.1-nightly"
+version = "0.13.1-nightly"
 dependencies = [
  "backtrace",
  "bitcode",
@@ -2470,15 +2470,17 @@ dependencies = [
 
 [[package]]
 name = "lore-credential"
-version = "0.12.1-nightly"
+version = "0.13.1-nightly"
 dependencies = [
  "apple-native-keyring-store",
  "base64 0.22.1",
  "jsonwebtoken",
  "keyring-core",
+ "libc",
  "linux-keyutils-keyring-store",
  "lore-base",
  "lore-error-set",
+ "lore-macro",
  "ring",
  "serde",
  "serde_json",
@@ -2508,8 +2510,23 @@ dependencies = [
 ]
 
 [[package]]
+name = "lore-fuse"
+version = "0.13.1-nightly"
+dependencies = [
+ "dashmap",
+ "libc",
+ "lore-base",
+ "lore-macro",
+ "parking_lot",
+ "thiserror 2.0.18",
+ "tokio",
+ "tokio-util",
+ "zerocopy",
+]
+
+[[package]]
 name = "lore-io"
-version = "0.12.1-nightly"
+version = "0.13.1-nightly"
 dependencies = [
  "bytes",
  "io-uring",
@@ -2521,7 +2538,7 @@ dependencies = [
 
 [[package]]
 name = "lore-macro"
-version = "0.12.1-nightly"
+version = "0.13.1-nightly"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -2530,11 +2547,12 @@ dependencies = [
 
 [[package]]
 name = "lore-notification"
-version = "0.12.1-nightly"
+version = "0.13.1-nightly"
 dependencies = [
  "async-trait",
  "lore-base",
  "lore-error-set",
+ "lore-macro",
  "lore-proto",
  "lore-revision",
  "lore-storage",
@@ -2558,7 +2576,7 @@ dependencies = [
 
 [[package]]
 name = "lore-revision"
-version = "0.12.1-nightly"
+version = "0.13.1-nightly"
 dependencies = [
  "async-stream",
  "async-trait",
@@ -2568,7 +2586,9 @@ dependencies = [
  "blake3",
  "bytes",
  "chrono",
+ "crossbeam-epoch",
  "crossbeam-queue",
+ "crossbeam-utils",
  "dashmap",
  "diffy",
  "fastcdc",
@@ -2583,6 +2603,7 @@ dependencies = [
  "lore-base",
  "lore-credential",
  "lore-error-set",
+ "lore-fuse",
  "lore-io",
  "lore-macro",
  "lore-proto",
@@ -2618,7 +2639,7 @@ dependencies = [
 
 [[package]]
 name = "lore-storage"
-version = "0.12.1-nightly"
+version = "0.13.1-nightly"
 dependencies = [
  "async-trait",
  "bitcode",
@@ -2657,7 +2678,7 @@ dependencies = [
 
 [[package]]
 name = "lore-telemetry"
-version = "0.12.1-nightly"
+version = "0.13.1-nightly"
 dependencies = [
  "axum",
  "http",
@@ -2680,7 +2701,7 @@ dependencies = [
 
 [[package]]
 name = "lore-transport"
-version = "0.12.1-nightly"
+version = "0.13.1-nightly"
 dependencies = [
  "async-stream",
  "async-trait",
@@ -2688,9 +2709,13 @@ dependencies = [
  "bitcode",
  "bytes",
  "crossbeam-epoch",
+ "crossbeam-queue",
+ "crossbeam-utils",
  "dashmap",
  "futures",
  "http",
+ "hyper-util",
+ "libc",
  "lore-base",
  "lore-credential",
  "lore-error-set",
@@ -2717,6 +2742,7 @@ dependencies = [
  "tower",
  "url",
  "webpki-roots",
+ "windows-sys 0.61.2",
  "zerocopy",
 ]
 
