@@ -117,8 +117,8 @@ pub fn run(job: &Job, on_progress: &mut dyn FnMut(&Progress)) -> CallResult {
                 revision: LoreString::default(),
                 forward_changes: 1,
                 reset: 0,
-                root_files: interface::LoreArray::default(),
-                dependency_tags: interface::LoreArray::default(),
+                root_files: Default::default(),
+                dependency_tags: Default::default(),
                 dependency_recursive: 0,
                 dependency_depth_limit: 0,
                 view: LoreString::default(),
@@ -186,7 +186,7 @@ pub fn finish(path: &str) {
     if !path.is_empty() {
         let mut repository = Repository::open(path.to_string());
         repository.offline = true;
-        crate::call(interface::lore_repository_flush_async, &repository.globals(), &lore::repository::LoreRepositoryFlushArgs {});
+        crate::call(interface::lore_repository_flush_async, &repository.globals(), &lore::repository::LoreRepositoryFlushArgs::default());
     }
-    interface::lore_shutdown();
+    let _ = interface::lore_shutdown();
 }

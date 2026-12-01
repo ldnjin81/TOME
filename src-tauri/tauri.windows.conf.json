@@ -1,0 +1,8 @@
+{
+  "bundle": {
+    "resources": {
+      "../third_party/liblore/x86_64-pc-windows-msvc/lore.dll": "lore.dll",
+      "../third_party/liblore/x86_64-pc-windows-msvc/THIRD-PARTY-NOTICES.txt": "lore.THIRD-PARTY-NOTICES.txt"
+    }
+  }
+}

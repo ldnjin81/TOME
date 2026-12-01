@@ -1,3 +1,0 @@
-# Lore compiles against these cfg flags (see third_party/lore/.cargo/config.toml).
-[build]
-rustflags = ["--cfg", "tokio_unstable", "--cfg", "uuid_unstable"]

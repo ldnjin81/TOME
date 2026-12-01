@@ -13,7 +13,7 @@
 │  tome-core (Rust)                                                        │
 │    명령 큐(워커) · 상태 캐시(저장소별) · 그래프 레인 배치 · 진행/취소     │
 │                 ▲ lore_event_t 콜백               │ lore_*_async 호출     │
-│  lore (Epic, MIT) — C API, 같은 프로세스에 정적 링크                      │
+│  liblore (Epic, MIT) — 릴리스 C 라이브러리, 같은 프로세스에서 동적 링크   │
 └──────────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -81,3 +81,13 @@ UI와는 두 경로로만 이야기한다: **명령**(Tauri command, 즉시 작�
 - v0.11에서 쓰기 시작한 것: 줄별 보기(`lore_file_audit`), 오프라인 작업 준비 클론(클론의 `offline` 전역 플래그), 동기화의 삭제 파일 이벤트, 앱 시작 때 `LORE_STORE_RETAIN=1`(연속 호출에서 저장소를 다시 열지 않음).
 - 구현됨: Smartlog(스택·전체 그래프), 스테이징·커밋·push, 잠금 보드와 실시간 알림, View 적용, 브랜치·병합·충돌 해결, 파일 기록과 diff, 진행률·취소가 있는 긴 작업(별도 작업 프로세스), 커스텀 도구, 아티스트 모드(uasset 썸네일), 끌어서 놓는 restack.
 - 서버 테스트는 `TOME_TEST_SERVER`로 버리는 loreserver를 가리킬 때만 돈다(Lore 기본 포트 41337은 거부).
+
+
+## Lore 연결 방식 변경 (2026-12-02, Lore 0.14.0)
+
+- **공식 `liblore` 동적 링크로 전환했다.** Lore 소스 서브모듈(`third_party/lore`)을 없애고, Lore 릴리스의 C 라이브러리(`lore.dll`·`liblore.dylib`)와 `lore.h`를 `scripts/fetch-liblore.py`로 받는다(버전·SHA-256은 `third_party/liblore.toml`). Lore를 컴파일하지 않으므로 빌드 폴더가 수십 GB씩 불지 않고, GitHub Actions에서도 빌드할 수 있다.
+- **`crates/lore-sys`(크레이트 이름 `lore`)**는 `scripts/gen_lore_sys.py`가 `lore.h`에서 생성한다(표준 라이브러리만 쓰는 파서). `#[repr(C)]` 구조체·열거형 상수·`extern "C"` 함수, Lore Rust 인터페이스와 같은 이름의 별칭(`rust-names.toml` = Lore `lore-capi/cbindgen.toml`의 rename 표), 콜백 함수의 `extern "C" fn(&globals, &args, callback)` 포장, 그리고 이벤트를 Lore serde와 같은 JSON(`{"tagName","data"}`, camelCase, 해시·ID는 소문자 16진, 열거형은 camelCase 이름, 주소는 `<hash>-<context>`, 메타데이터는 `{"tagName","data"}`)으로 바꾸는 `event_json`을 만든다. 차이: Lore serde가 `u8`을 bool로 쓰는 필드(`isCurrent`, `archived`, `flag*` 일부)는 숫자로 온다. TOME의 JSON 읽기는 둘 다 받는다.
+- **인자 메모리:** `LoreString::from_bytes`·배열은 스레드별 보관소에 두고, 각 호출 뒤 `release_args()`로 세대를 넘긴다. TOME은 인자를 만드는 도중 로그인 조회 같은 다른 Lore 호출을 하므로, 최근 16세대는 남겨 둔다(Lore는 호출이 반환되기 전에 인자를 복사한다).
+- **검증:** 전환 전 빌드와 후 빌드로 같은 서버 시험을 돌려 이벤트 JSON의 키·값 형식을 비교했다(`TOME_EVENT_DUMP=<파일>`이면 모든 이벤트를 한 줄씩 기록). 서버 시험은 Lore 릴리스의 `loreserver`(`fetch-liblore.py --server`)로 돈다.
+- **C API에 없어 바꾼 것:** cherry-pick 충돌 해결·중단은 제공하지 않는다(restack은 충돌 시 공개 호출만으로 되돌림). 재사용 연결 끊기가 없어 로그아웃 뒤 앱을 다시 시작한다.
+- **Lore를 올릴 때:** `third_party/liblore.toml`의 버전·체크섬 → `fetch-liblore.py` → `gen_lore_sys.py`(필요하면 `rust-names.toml`도 같은 버전의 cbindgen.toml에서) → 서버 시험과 이벤트 비교.

@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/tome-core", "src-tauri"]
+members = ["crates/lore-sys", "crates/tome-core", "src-tauri"]
 exclude = ["third_party"]
 
 [workspace.package]
@@ -9,13 +9,6 @@ edition = "2024"
 license = "MIT"
 
 [workspace.dependencies]
-# Lore at the tag in third_party/lore (git submodule). Its C API (`lore::interface`,
-# the functions in lore-capi/lore.h) is called in-process.
-lore = { path = "third_party/lore/lore" }
-# Lore's view and ignore rules, so TOME applies a view exactly as Lore reads it.
-lore-revision = { path = "third_party/lore/lore-revision" }
-
-# Lore's own patches, needed to build it the way it is tested.
-[patch.crates-io]
-quinn-proto = { path = "third_party/lore/vendor/quinn-proto" }
-glob-match = { path = "third_party/lore/vendor/glob-match" }
+# Lore's prebuilt C library (liblore, third_party/liblore.toml) through crates/lore-sys, which is
+# generated from its lore.h and keeps the names of Lore's Rust interface.
+lore = { path = "crates/lore-sys", package = "lore-sys" }

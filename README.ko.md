@@ -29,13 +29,15 @@ TOME for Lore(줄여서 TOME)는 Epic Games의 버전 관리 시스템 [Lore](ht
 ## 소스에서 빌드
 
 ```sh
-git clone --recursive <이 저장소>
-cd TOME/ui && npm ci && cd ..
-cargo test -p tome-core            # 서버 테스트는 선택: TOME_TEST_SERVER=lore://host:port
-ui/node_modules/.bin/tauri build   # 설치 파일과 zip은 scripts\package-windows.ps1
+git clone <이 저장소>
+cd TOME
+python3 scripts/fetch-liblore.py   # Lore 릴리스의 C 라이브러리 (third_party/liblore.toml)
+cd ui && npm ci && cd ..
+cargo test -p tome-core            # 서버 시험: python3 scripts/fetch-liblore.py --server 후 scripts/test-auth.py
+ui/node_modules/.bin/tauri build   # 설치 파일·zip은 scripts\package-windows.ps1
 ```
 
-Lore는 `third_party/lore` 서브모듈에서 빌드해 함께 링크합니다.
+TOME은 Lore가 릴리스한 C 라이브러리(`lore.dll`, `liblore.dylib`)를 링크하고 앱 옆에 함께 배포합니다. Lore 자체는 컴파일하지 않습니다. `crates/lore-sys`는 그 릴리스의 `lore.h`에서 `scripts/gen_lore_sys.py`로 생성합니다.
 
 ## 공식 제품이 아닙니다
 

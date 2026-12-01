@@ -56,24 +56,38 @@ enum Message {
 
 /// Receives events on a Lore worker thread. `user_context` is a leaked `Box<mpsc::Sender>`
 /// that is freed when the `End` event arrives (always the last event of a call).
-unsafe extern "C" fn on_event(event: &LoreEvent, user_context: u64) {
+unsafe extern "C" fn on_event(event: *const LoreEvent, user_context: u64) {
+    // SAFETY: Lore passes a valid event for the duration of the callback.
+    let event = unsafe { &*event };
     // SAFETY: user_context is the pointer created in `call` and is freed only after End.
     let sender = unsafe { &*(user_context as *const mpsc::Sender<Message>) };
-    match event {
-        LoreEvent::Complete(data) => {
+    match event.tag {
+        interface::LORE_EVENT_COMPLETE => {
+            // SAFETY: the tag says which member of the union is set.
+            let data = unsafe { event.u.complete };
             let _ = sender.send(Message::Complete(data.status, data.error.message.as_str().to_string()));
         }
-        LoreEvent::End(_) => {
+        interface::LORE_EVENT_END => {
             let _ = sender.send(Message::End);
             // SAFETY: End is the final event; nothing uses the sender after this.
             drop(unsafe { Box::from_raw(user_context as *mut mpsc::Sender<Message>) });
-            return;
         }
-        _ => {}
+        _ => {
+            let value = lore::event_json(event);
+            dump(&value);
+            let _ = sender.send(Message::Event(value));
+        }
     }
-    if !matches!(event, LoreEvent::Complete(_)) {
-        let value = serde_json::to_value(event).unwrap_or(Value::Null);
-        let _ = sender.send(Message::Event(value));
+}
+
+/// With TOME_EVENT_DUMP set, appends every event's JSON to that file (one per line), to compare
+/// how two builds of TOME see Lore's events.
+fn dump(value: &Value) {
+    if let Some(path) = std::env::var_os("TOME_EVENT_DUMP") {
+        use std::io::Write;
+        if let Ok(mut file) = std::fs::OpenOptions::new().create(true).append(true).open(path) {
+            let _ = writeln!(file, "{value}");
+        }
     }
 }
 
@@ -95,6 +109,8 @@ pub fn call_watching<A>(
     let (sender, receiver) = mpsc::channel();
     let context = Box::into_raw(Box::new(sender)) as u64;
     function(globals, args, LoreEventCallbackConfig { user_context: context, func: Some(on_event) });
+    // Lore copied the arguments before the call returned.
+    interface::release_args();
     let mut result = CallResult { events: Vec::new(), status: -1, error: String::new() };
     for message in receiver {
         match message {
@@ -218,7 +234,7 @@ impl Repository {
     /// Deletes this working copy: deregisters the instance and removes its files (Lore 0.13).
     /// `dry_run` only reports the phases it would run.
     pub fn instance_delete(&self, dry_run: bool) -> CallResult {
-        let args = lore::repository::LoreRepositoryInstanceDeleteArgs {};
+        let args = lore::repository::LoreRepositoryInstanceDeleteArgs::default();
         call(interface::lore_repository_instance_delete_async, &self.instance_globals(dry_run), &args)
     }
 
@@ -240,7 +256,7 @@ impl Repository {
             sync_point: 0,
             revision_only: 0,
             count: 0,
-            paths: interface::LoreArray::default(),
+            paths: Default::default(),
         };
         call(interface::lore_repository_status_async, &self.globals(), &args)
     }
@@ -261,11 +277,11 @@ impl Repository {
         let args = lore::revision::LoreRevisionCommitArgs {
             message: LoreString::from_bytes(message.as_bytes()),
             link: LoreString::default(),
-            link_paths: interface::LoreArray::default(),
-            link_messages: interface::LoreArray::default(),
+            link_paths: Default::default(),
+            link_messages: Default::default(),
             layer: LoreString::default(),
-            layer_paths: interface::LoreArray::default(),
-            layer_messages: interface::LoreArray::default(),
+            layer_paths: Default::default(),
+            layer_messages: Default::default(),
         };
         call(interface::lore_revision_commit_async, &self.globals(), &args)
     }
@@ -288,8 +304,8 @@ impl Repository {
             revision: LoreString::default(),
             forward_changes: 1,
             reset: reset as u8,
-            root_files: interface::LoreArray::default(),
-            dependency_tags: interface::LoreArray::default(),
+            root_files: Default::default(),
+            dependency_tags: Default::default(),
             dependency_recursive: 0,
             dependency_depth_limit: 0,
             view: LoreString::default(),
@@ -438,9 +454,9 @@ impl Repository {
             no_commit: 0,
             link: LoreString::default(),
             ignore_links: 0,
-            inherit_metadata: interface::LoreArray::default(),
-            link_paths: interface::LoreArray::default(),
-            link_messages: interface::LoreArray::default(),
+            inherit_metadata: Default::default(),
+            link_paths: Default::default(),
+            link_messages: Default::default(),
         };
         call(interface::lore_branch_merge_start_async, &self.globals(), &args)
     }
@@ -454,9 +470,9 @@ impl Repository {
             no_commit: 1,
             link: LoreString::default(),
             ignore_links: 0,
-            inherit_metadata: interface::LoreArray::default(),
-            link_paths: interface::LoreArray::default(),
-            link_messages: interface::LoreArray::default(),
+            inherit_metadata: Default::default(),
+            link_paths: Default::default(),
+            link_messages: Default::default(),
         };
         let mut globals = self.globals();
         globals.dry_run = 1;
@@ -556,8 +572,8 @@ impl Repository {
             revision: LoreString::from_bytes(revision.as_bytes()),
             forward_changes: 1,
             reset: 0,
-            root_files: interface::LoreArray::default(),
-            dependency_tags: interface::LoreArray::default(),
+            root_files: Default::default(),
+            dependency_tags: Default::default(),
             dependency_recursive: 0,
             dependency_depth_limit: 0,
             view: LoreString::from_bytes(view.as_bytes()),
@@ -571,8 +587,8 @@ impl Repository {
             revision: LoreString::from_bytes(revision.as_bytes()),
             forward_changes: 0,
             reset: reset as u8,
-            root_files: interface::LoreArray::default(),
-            dependency_tags: interface::LoreArray::default(),
+            root_files: Default::default(),
+            dependency_tags: Default::default(),
             dependency_recursive: 0,
             dependency_depth_limit: 0,
             view: LoreString::default(),
@@ -587,7 +603,7 @@ impl Repository {
             revision: LoreString::from_bytes(revision.as_bytes()),
             message: LoreString::from_bytes(message.as_bytes()),
             no_commit: 0,
-            inherit_metadata: interface::LoreArray::default(),
+            inherit_metadata: Default::default(),
         };
         call(interface::lore_revision_cherry_pick_async, &self.globals(), &args)
     }
@@ -658,7 +674,7 @@ impl Repository {
             sync_point: 0,
             revision_only: 0,
             count: 0,
-            paths: interface::LoreArray::default(),
+            paths: Default::default(),
         };
         call(interface::lore_repository_status_async, &self.globals(), &args)
     }
@@ -675,7 +691,7 @@ impl Repository {
         let args = lore::revision::LoreRevisionDiffArgs {
             revision_source: LoreString::from_bytes(source.as_bytes()),
             revision_target: LoreString::from_bytes(target.as_bytes()),
-            paths: interface::LoreArray::default(),
+            paths: Default::default(),
         };
         call(interface::lore_revision_diff_async, &self.globals(), &args)
     }
@@ -825,8 +841,8 @@ fn needs_return(original: &str, now: &str) -> bool {
 }
 
 /// A Lore string array borrowing `items` (which must outlive the call).
-fn strings(items: &[String]) -> interface::LoreArray<LoreString> {
-    interface::LoreArray::from_vec(items.iter().map(|s| LoreString::from_bytes(s.as_bytes())).collect())
+fn strings(items: &[String]) -> interface::LoreArray_lore_string {
+    interface::LoreArray_lore_string::from_vec(items.iter().map(|s| LoreString::from_bytes(s.as_bytes())).collect())
 }
 
 #[cfg(test)]

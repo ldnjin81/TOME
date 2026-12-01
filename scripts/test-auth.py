@@ -2,7 +2,7 @@
 """표준 라이브러리와 openssl로 격리 Lore/OIDC 서버를 실행해 통합 테스트한다.
 
 사용: python3 scripts/test-auth.py [--only-oidc | --only-noauth]
-LORESERVER_BIN으로 이미 빌드한 서버 실행 파일을 지정할 수 있다.
+서버는 scripts/fetch-liblore.py --server로 받은 Lore 릴리스의 loreserver를 쓰고, LORESERVER_BIN으로 다른 실행 파일을 지정할 수 있다.
 운영 서버/사용자 토큰 저장소는 사용하지 않으며 종료 시 시험 프로세스를 정리한다.
 """
 import json
@@ -16,7 +16,20 @@ import time
 import urllib.request
 
 ROOT = Path(__file__).resolve().parents[1]
-SERVER = Path(os.environ.get("LORESERVER_BIN", ROOT / "third_party/lore/target/debug/loreserver"))
+def default_server():
+    import platform
+    machine = platform.machine().lower()
+    if sys.platform == "darwin":
+        target, exe = ("aarch64" if machine in ("arm64", "aarch64") else "x86_64") + "-apple-darwin", "loreserver"
+    elif sys.platform == "win32":
+        target, exe = "x86_64-pc-windows-msvc", "loreserver.exe"
+    else:
+        target, exe = ("aarch64" if machine in ("arm64", "aarch64") else "x86_64") + "-unknown-linux-gnu", "loreserver"
+    return ROOT / "third_party/liblore" / target / "server" / exe
+
+
+# Lore's released server (scripts/fetch-liblore.py --server), or LORESERVER_BIN.
+SERVER = Path(os.environ.get("LORESERVER_BIN", default_server()))
 
 
 def free_port():

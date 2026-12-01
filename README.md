@@ -29,13 +29,15 @@ Settings are kept in `%APPDATA%\dev.ldnjin.tome`.
 ## Build from source
 
 ```sh
-git clone --recursive <this repository>
-cd TOME/ui && npm ci && cd ..
-cargo test -p tome-core            # server tests are opt-in: TOME_TEST_SERVER=lore://host:port
+git clone <this repository>
+cd TOME
+python3 scripts/fetch-liblore.py   # Lore's prebuilt C library (third_party/liblore.toml)
+cd ui && npm ci && cd ..
+cargo test -p tome-core            # server tests: python3 scripts/fetch-liblore.py --server, then scripts/test-auth.py
 ui/node_modules/.bin/tauri build   # or scripts\package-windows.ps1 for the installer and zip
 ```
 
-Lore is built from the `third_party/lore` submodule and linked in.
+TOME links Lore's released C library (`lore.dll`, `liblore.dylib`) and ships it next to the app; Lore itself is not compiled. `crates/lore-sys` is generated from that release's `lore.h` by `scripts/gen_lore_sys.py`.
 
 ## Not an official product
 

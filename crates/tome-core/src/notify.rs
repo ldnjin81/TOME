@@ -38,24 +38,28 @@ struct Context {
     call: Mutex<Option<mpsc::Sender<Option<(i32, String)>>>>,
 }
 
-unsafe extern "C" fn on_notification(event: &LoreEvent, user_context: u64) {
+unsafe extern "C" fn on_notification(event: *const LoreEvent, user_context: u64) {
+    // SAFETY: Lore passes a valid event for the duration of the callback.
+    let event = unsafe { &*event };
     // SAFETY: the context is freed only by Subscription::drop after unsubscribe has returned,
     // or by subscribe after its failed call has ended; no event arrives after either.
     let context = unsafe { &*(user_context as *const Context) };
-    match event {
-        LoreEvent::Complete(data) => {
+    match event.tag {
+        interface::LORE_EVENT_COMPLETE => {
+            // SAFETY: the tag says which member of the union is set.
+            let data = unsafe { event.u.complete };
             if let Some(sender) = context.call.lock().unwrap().as_ref() {
                 let _ = sender.send(Some((data.status, data.error.message.as_str().to_string())));
             }
         }
-        LoreEvent::End(_) => {
+        interface::LORE_EVENT_END => {
             if let Some(sender) = context.call.lock().unwrap().take() {
                 let _ = sender.send(None);
             }
         }
-        LoreEvent::Log(_) => {}
-        other => {
-            let value = serde_json::to_value(other).unwrap_or(Value::Null);
+        interface::LORE_EVENT_LOG => {}
+        _ => {
+            let value = lore::event_json(event);
             let tag = value["tagName"].as_str().unwrap_or("");
             if let Some(kind) = tag.strip_prefix("notification")
                 && kind != "Subscribed" && kind != "Unsubscribed" {
@@ -83,8 +87,9 @@ impl Repository {
         let context = Box::into_raw(Box::new(Context { handler: Box::new(handler), call: Mutex::new(Some(sender)) }));
         let online = Repository { path: self.path.clone(), offline: false, identity: self.identity.clone() };
         let globals = online.globals();
-        let args = lore::notification::LoreNotificationSubscribeArgs {};
+        let args = lore::notification::LoreNotificationSubscribeArgs::default();
         interface::lore_notification_subscribe_async(&globals, &args, LoreEventCallbackConfig { user_context: context as u64, func: Some(on_notification) });
+        interface::release_args();
         // Complete says whether it worked; a failed call also ends (End = None) right away.
         let outcome = match receiver.recv_timeout(std::time::Duration::from_secs(30)) {
             Ok(Some(complete)) => complete,
@@ -105,7 +110,7 @@ impl Repository {
 
 impl Drop for Subscription {
     fn drop(&mut self) {
-        let args = lore::notification::LoreNotificationUnsubscribeArgs {};
+        let args = lore::notification::LoreNotificationUnsubscribeArgs::default();
         crate::call(interface::lore_notification_unsubscribe_async, &self.repository.globals(), &args);
         // The subscribe call ends after the unsubscribe. Only once its End has been seen is it
         // certain that no event will use the context; without it the context is left allocated

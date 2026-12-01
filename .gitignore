@@ -11,3 +11,6 @@ src-tauri/gen/
 .vscode/
 *.log
 ui/dist/
+
+# Lore C library (scripts/fetch-liblore.py)
+third_party/liblore/

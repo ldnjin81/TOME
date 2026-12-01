@@ -27,6 +27,10 @@ $stage = Join-Path $env:TEMP 'tome-portable'
 Remove-Item -Recurse -Force $stage -ErrorAction SilentlyContinue
 New-Item -ItemType Directory $stage | Out-Null
 Copy-Item (Join-Path $release 'tome.exe'), LICENSE, THIRD-PARTY-NOTICES.md, README.md, README.ko.md $stage
+# Lore's C library and its notices go next to tome.exe (scripts/fetch-liblore.py fetched them).
+$liblore = Join-Path $root 'third_party\liblore\x86_64-pc-windows-msvc'
+Copy-Item (Join-Path $liblore 'lore.dll') $stage
+Copy-Item (Join-Path $liblore 'THIRD-PARTY-NOTICES.txt') (Join-Path $stage 'lore.THIRD-PARTY-NOTICES.txt')
 # 포터블 실행에서는 설치형 자동 업데이트를 사용하지 않는다.
 Set-Content -Path (Join-Path $stage 'portable.txt') -Value 'TOME portable' -Encoding ascii
 $out = Join-Path $release 'bundle\portable'

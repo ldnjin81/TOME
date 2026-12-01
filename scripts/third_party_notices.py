@@ -19,7 +19,7 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 TARGET = "x86_64-pc-windows-msvc"
 LICENSE_FILE = re.compile(r"^(LICEN[CS]E|COPYING|NOTICE|COPYRIGHT|UNLICENSE)([-._].*)?$", re.I)
-OWN = {"tome", "tome-core"}
+OWN = {"tome", "tome-core", "lore-sys"}
 
 
 def license_texts(directory: pathlib.Path):
@@ -43,19 +43,17 @@ def crates():
         for dep in nodes[current]["deps"]:
             if any(kind["kind"] is None for kind in dep["dep_kinds"]):
                 stack.append(dep["pkg"])
-    lore_license = license_texts(ROOT / "third_party" / "lore")
     for package_id in seen:
         p = packages[package_id]
         if p["name"] in OWN:
             continue
         directory = pathlib.Path(p["manifest_path"]).parent
-        lore = directory.is_relative_to(ROOT / "third_party" / "lore")
         yield {
             "name": p["name"],
             "version": p["version"],
-            "license": p.get("license") or ("MIT" if lore else "see license text"),
-            "source": p.get("repository") or ("https://github.com/EpicGames/lore" if lore else f"https://crates.io/crates/{p['name']}"),
-            "texts": license_texts(directory) or (lore_license if lore else []),
+            "license": p.get("license") or "see license text",
+            "source": p.get("repository") or f"https://crates.io/crates/{p['name']}",
+            "texts": license_texts(directory),
         }
 
 
@@ -83,8 +81,15 @@ def main():
         "# Third-party notices",
         "",
         "TOME includes the software listed below. Each is used under its license; the license texts",
-        "follow the list. Lore is by Epic Games, Inc. (MIT). Packages under MPL-2.0 are used",
-        "unmodified; their source is at the address given.",
+        "follow the list. Packages under MPL-2.0 are used unmodified; their source is at the address given.",
+        "",
+        "## Lore C library",
+        "",
+        "TOME ships Lore's prebuilt C library (`lore.dll`, `liblore.dylib`) unmodified, from",
+        "https://github.com/EpicGames/lore/releases (third_party/liblore.toml has the version). Lore is by",
+        "Epic Games, Inc., MIT License. The notices for the software inside that library are in",
+        "`lore.THIRD-PARTY-NOTICES.txt` next to it. `crates/lore-sys/rust-names.toml` is taken from Lore's",
+        "`lore-capi/cbindgen.toml` (MIT).",
         "",
         "## Copied code",
         "",
