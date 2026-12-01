@@ -1,4 +1,6 @@
 export const dictionary = {
+  "로그아웃했습니다. 열린 연결까지 정리하려고 앱을 다시 시작합니다…": {"ko": "로그아웃했습니다. 열린 연결까지 정리하려고 앱을 다시 시작합니다…", "en": "Logged out. Restarting the app to close open connections\u2026"},
+  "로그아웃하면 앱을 다시 시작합니다": {"ko": "로그아웃하면 앱을 다시 시작합니다", "en": "Logging out restarts the app"},
   "· 바이너리라 자동 병합 불가 — 이 순서로는 restack할 수 없습니다": {"ko": "· 바이너리라 자동 병합 불가 — 이 순서로는 restack할 수 없습니다", "en": "\u00b7 binary, cannot be merged automatically \u2014 this order cannot be restacked"},
   "· 텍스트 — 자동 병합을 시도하고, 충돌하면 restack 전으로 되돌립니다": {"ko": "· 텍스트 — 자동 병합을 시도하고, 충돌하면 restack 전으로 되돌립니다", "en": "\u00b7 text \u2014 merged automatically; a conflict puts everything back as before the restack"},
   "바이너리 충돌": {"ko": "바이너리 충돌", "en": "Binary conflicts"},

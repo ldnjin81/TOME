@@ -332,8 +332,8 @@ pub fn logout(path: &str, url: &str) -> Result<(), String> {
     // Lore 0.12부터 로그아웃은 로컬 토큰을 지운 뒤 제공자에서 refresh token을 폐기한다.
     // 폐기에 실패해도 토큰은 이미 지워졌으므로 선택은 항상 정리하고, 실패는 접두어로 따로 알린다.
     cache().lock().unwrap().logins.remove(&url);
-    // 재사용 연결에 남은 인증 정보도 제거해야 로그아웃이 즉시 적용된다.
-    crate::drop_connections();
+    // Lore keeps reused connections authenticated, and its C interface cannot drop them (0.14),
+    // so a logout applies fully only to a new process: the app restarts after it.
     if result.ok() {
         Ok(())
     } else {

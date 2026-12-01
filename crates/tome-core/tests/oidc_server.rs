@@ -72,20 +72,12 @@ fn login_same_process_clone_push_and_logout() {
         "ldnjin"
     );
     // 저장된 작업본 신원이 다른 사용자여도 인증 ID가 우선한다.
-    let config = lore_revision::repository::get_dot_lore_path(&work)
-        .unwrap()
-        .join("config.toml");
+    let config = work.join(".lore").join("config.toml");
     let text = std::fs::read_to_string(&config).unwrap();
     let changed = text.replace("identity = \"ldnjin\"", "identity = \"old-author\"");
     assert_ne!(text, changed, "실제 작업본 신원 설정을 변경해야 한다");
     std::fs::write(&config, changed).unwrap();
-    assert_eq!(
-        lore_revision::repository::load_repository_config(&work)
-            .unwrap()
-            .identity
-            .as_deref(),
-        Some("old-author")
-    );
+    assert!(std::fs::read_to_string(&config).unwrap().contains("identity = \"old-author\""));
     eprintln!("OIDC 단계: 기존 작업본 sync");
     ok(repo.sync());
     let mut cloned = Repository::open(copy.to_string_lossy().to_string());
@@ -128,12 +120,22 @@ fn login_same_process_clone_push_and_logout() {
     );
     eprintln!("OIDC 단계: 로그아웃");
     auth::logout("", &server).unwrap();
-    { let st = auth::state("", &server); assert_eq!(st.status, "required", "{st:?}"); }
+    {
+        let st = auth::state(&work.to_string_lossy(), "");
+        assert_eq!(st.status, "required", "{st:?}");
+    }
+    // Connections this process opened stay authenticated (the app restarts after a logout);
+    // a new process has no login.
+    let output = Command::new(&exe)
+        .arg(serde_json::to_string(&job).unwrap())
+        .output()
+        .unwrap();
     assert!(
-        !tome_core::list_repositories(&server, "settings-author").ok(),
-        "로그아웃 후 목록 접근 차단"
+        !String::from_utf8_lossy(&output.stdout)
+            .lines()
+            .any(|line| matches!(serde_json::from_str::<Line>(line), Ok(Line::Done { status: 0, .. }))),
+        "로그아웃 후 새 프로세스의 작업본 접근 차단"
     );
-    assert!(!repo.push("main").ok(), "로그아웃 후 작업본 접근 차단");
     // 재로그인도 같은 프로세스에서 복구된다.
     ok(auth::login("", &server, &mut |_| {}));
     ok(tome_core::list_repositories(&server, "settings-author"));

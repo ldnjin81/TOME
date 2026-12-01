@@ -316,7 +316,6 @@ fn instance_report(result: &CallResult, begin: &str, path: String) -> InstanceRe
 /// Stops what the app holds on the working copy before it is moved or deleted.
 fn release_repository(app: &tauri::AppHandle) {
     drop(app.state::<Watch>().0.lock().unwrap().take());
-    tome_core::drop_connections();
 }
 
 /// Deletes the working copy at `path` (its local files and registration). `dry_run` only reports.
@@ -827,6 +826,16 @@ async fn auth_logout(app: tauri::AppHandle, path: String, remote_url: String) ->
     app.state::<AuthFlow>().begin("logout")?;
     let result = blocking(move || tome_core::auth::logout(&path, &remote_url)).await;
     app.state::<AuthFlow>().finish("logout");
+    // The stored login is gone (also when revoking it at the provider failed), but connections
+    // Lore already opened stay authenticated and its C interface cannot drop them: restart, so
+    // nothing keeps working as the old user. The page gets a moment to say so first.
+    if result.is_ok() || result.as_ref().is_err_and(|e| e.starts_with(tome_core::auth::REVOKE_FAILED)) {
+        let app = app.clone();
+        std::thread::spawn(move || {
+            std::thread::sleep(std::time::Duration::from_millis(1200));
+            app.restart();
+        });
+    }
     result
 }
 

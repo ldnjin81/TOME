@@ -101,6 +101,7 @@ export default function AuthPanel({ path = '', remoteUrl = '', onState, onChange
     try {
       await invoke('auth_logout', target);
       if (generation.current !== version) return;
+      setNotice(t('로그아웃했습니다. 열린 연결까지 정리하려고 앱을 다시 시작합니다…'));
       await refresh(version);
       callbacks.current.onChanged?.();
     } catch (e) {
@@ -142,7 +143,7 @@ export default function AuthPanel({ path = '', remoteUrl = '', onState, onChange
       {state?.status === 'required' && <p className="muted small">{t('이 서버는 로그인이 필요합니다')}</p>}
       <div className="field-row">
         <button className="ghost small-btn" disabled={active || !!state?.login_in_progress || (!path && !remoteUrl.trim())} onClick={() => void login()}>{t('로그인')}</button>
-        {state?.user && <button className="ghost small-btn" disabled={active || !!state.login_in_progress} onClick={() => void logout()}>{t('로그아웃')}</button>}
+        {state?.user && <button className="ghost small-btn" disabled={active || !!state.login_in_progress} onClick={() => void logout()} title={t('로그아웃하면 앱을 다시 시작합니다')}>{t('로그아웃')}</button>}
       </div>
     </>}
     {active && attempt.current && <div className="auth-pending" role="status">
