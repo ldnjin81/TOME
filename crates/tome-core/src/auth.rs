@@ -31,10 +31,13 @@ pub struct AuthState {
     pub detail: String,
 }
 
+/// What TOME learned at login, per server URL: the login ID and the auth endpoint it is stored
+/// under. Only Lore's public calls are used, so a server's endpoint is not asked for; it is the
+/// endpoint whose stored login the login call added or renewed.
 #[derive(Default)]
 struct Cache {
-    endpoints: BTreeMap<String, String>,
-    selected: BTreeMap<String, String>,
+    /// server URL -> (login ID, auth endpoint)
+    logins: BTreeMap<String, (String, String)>,
 }
 fn cache() -> &'static Mutex<Cache> {
     static CACHE: OnceLock<Mutex<Cache>> = OnceLock::new();
@@ -57,9 +60,12 @@ fn session_status(expires: u64, session_valid: Option<bool>, time: u64) -> &'sta
     }
 }
 
+fn flag(v: &Value) -> bool {
+    v.as_u64().map(|n| n != 0).or_else(|| v.as_bool()).unwrap_or(false)
+}
+
 /// `authUserToken` 이벤트(Lore 0.13)에서 갱신 정보를 읽는다. 토큰 값은 요청하지 않으므로 비어 있다.
 fn session_info(list: &CallResult, id: &str) -> Option<(bool, u64, bool)> {
-    let flag = |v: &Value| v.as_u64().map(|n| n != 0).or_else(|| v.as_bool()).unwrap_or(false);
     list.data("authUserToken").find(|t| t["id"] == id).map(|t| {
         (
             flag(&t["refreshable"]),
@@ -75,18 +81,21 @@ fn now() -> u64 {
         .as_millis() as u64
 }
 
-pub fn remote(path: &str, url: &str) -> Result<String, String> {
-    if !url.trim().is_empty() {
-        return Ok(url.trim().to_string());
-    }
-    let globals = LoreGlobalArgs {
+fn repository_globals(path: &str) -> LoreGlobalArgs {
+    LoreGlobalArgs {
         repository_path: LoreString::from_bytes(path.as_bytes()),
         working_directory: LoreString::from_bytes(path.as_bytes()),
         offline: 1,
         ..Default::default()
-    };
+    }
+}
+
+pub fn remote(path: &str, url: &str) -> Result<String, String> {
+    if !url.trim().is_empty() {
+        return Ok(url.trim().to_string());
+    }
     let args = lore::repository::LoreRepositoryConfigGetArgs { key: LoreString::from_bytes(b"remote_url") };
-    let result = crate::call(interface::lore_repository_config_get_async, &globals, &args);
+    let result = call(interface::lore_repository_config_get_async, &repository_globals(path), &args);
     if !result.ok() {
         return Err("Repository not found".to_string());
     }
@@ -96,47 +105,6 @@ pub fn remote(path: &str, url: &str) -> Result<String, String> {
         .find(|u| !u.is_empty())
         .map(str::to_string)
         .ok_or_else(|| "No remote configured".to_string())
-}
-
-fn endpoint(url: &str, fresh: bool) -> Result<String, String> {
-    if !fresh && let Some(value) = cache().lock().unwrap().endpoints.get(url).cloned() {
-        return Ok(value);
-    }
-    let execution = std::sync::Arc::new(lore_revision::interface::ExecutionContext::new_client(
-        LoreGlobalArgs::default(),
-        lore_revision::relay::EventDispatcher::new(None),
-    ));
-    let result = lore::runtime().block_on(lore_revision::lore_base::runtime::LORE_CONTEXT.scope(
-        execution,
-        async {
-            // 환경 조회는 인증 전에도 가능하다. connect는 토큰부터 요구한다.
-            let (remote, protocol) = lore_transport::parse(url).map_err(|e| e.to_string())?;
-            let environment = protocol
-                .environment(Default::default(), remote.as_str())
-                .await
-                .map_err(|e| e.to_string())?;
-            let environment = environment.get().await.map_err(|e| e.to_string())?;
-            lore_transport::auth::authentication::select(
-                lore_transport::auth::AuthMode::Auto,
-                &environment,
-            )
-            // 토큰 저장소는 끝 '/'를 뗀 주소로 기록한다(Rauthy issuer는 '/'로 끝남). 비교·로그아웃도 같은 형태로 맞춘다.
-            .map(|selected| {
-                selected
-                    .map(|s| normalize_endpoint(&s.endpoint.url))
-                    .unwrap_or_default()
-            })
-            .map_err(|e| e.to_string())
-        },
-    ));
-    if let Ok(value) = &result {
-        cache()
-            .lock()
-            .unwrap()
-            .endpoints
-            .insert(url.to_string(), value.clone());
-    }
-    result
 }
 
 fn normalize_endpoint(url: &str) -> String {
@@ -151,34 +119,65 @@ fn identities() -> CallResult {
     )
 }
 
-// endpoint가 같은 인증용 항목만 고른다. 리소스 토큰이나 다른 서버의 로그인은 섞지 않는다.
-fn select(list: &CallResult, endpoint: &str, selected: &str, time: u64) -> Option<(String, u64)> {
+/// Stored logins (not resource tokens) as (endpoint, user ID, expires).
+fn logins(list: &CallResult) -> Vec<(String, String, u64)> {
     let mut entries: Vec<_> = list
         .data("authIdentity")
-        .filter(|e| {
-            e["authUrl"].as_str().map(normalize_endpoint) == Some(normalize_endpoint(endpoint))
-                && e["resource"] == ""
-        })
+        .filter(|e| e["resource"] == "")
         .filter_map(|e| {
-            Some((
-                e["userId"].as_str()?.to_string(),
-                e["expires"].as_u64().unwrap_or(0),
-            ))
+            Some((normalize_endpoint(e["authUrl"].as_str()?), e["userId"].as_str()?.to_string(), e["expires"].as_u64().unwrap_or(0)))
         })
-        .filter(|(id, _)| !id.is_empty())
+        .filter(|(_, id, _)| !id.is_empty())
         .collect();
-    entries.sort_by(|a, b| a.0.cmp(&b.0));
+    entries.sort();
+    entries.dedup();
     entries
+}
+
+/// The endpoint and user a login call added or renewed: an entry that is new, or whose expiry
+/// changed, in the stored logins after the call.
+fn changed_login(before: &[(String, String, u64)], after: &[(String, String, u64)], id: &str) -> Option<(String, String)> {
+    after
         .iter()
-        .find(|(id, _)| id == selected)
-        .cloned()
-        .or_else(|| {
-            entries
-                .iter()
-                .find(|(_, expiry)| *expiry == 0 || *expiry > time)
-                .cloned()
-        })
-        .or_else(|| entries.into_iter().next())
+        .filter(|(_, user, _)| user == id)
+        .find(|entry| !before.contains(entry))
+        .or_else(|| after.iter().find(|(_, user, _)| user == id))
+        .map(|(endpoint, user, _)| (endpoint.clone(), user.clone()))
+}
+
+/// The login for a server URL without a working copy: what this process logged in with, else
+/// the only stored login when there is exactly one (Lore keeps logins per auth endpoint, and
+/// a server URL is not its endpoint).
+fn login_for_url(url: &str) -> Option<(String, String)> {
+    if let Some(found) = cache().lock().unwrap().logins.get(url).cloned() {
+        return Some(found);
+    }
+    let all = logins(&identities());
+    let mut endpoints: Vec<_> = all.iter().map(|(e, id, _)| (e.clone(), id.clone())).collect();
+    endpoints.dedup_by(|a, b| a.0 == b.0);
+    (endpoints.len() == 1).then(|| (endpoints[0].1.clone(), endpoints[0].0.clone()))
+}
+
+/// What Lore says about the login for the working copy at `path`, resolving the auth endpoint
+/// from the repository itself: `None` when the server has no authentication.
+fn local_user(path: &str) -> Result<Option<CallResult>, String> {
+    let info = call(
+        interface::lore_auth_local_user_info_async,
+        &repository_globals(path),
+        &lore::auth::LoreAuthLocalUserInfoArgs {
+            auth_endpoint: LoreString::default(),
+            user_ids: Default::default(),
+            with_identity_token: 0,
+            with_access_token: 0,
+        },
+    );
+    if info.ok() {
+        Ok(Some(info))
+    } else if info.error.contains("No authentication configured") {
+        Ok(None)
+    } else {
+        Err(info.error)
+    }
 }
 
 pub fn state(path: &str, url: &str) -> AuthState {
@@ -193,58 +192,54 @@ pub fn state(path: &str, url: &str) -> AuthState {
         detail: String::new(),
     };
     let result = (|| {
-        let url = remote(path, url)?;
-        let endpoint = endpoint(&url, true)?;
-        state.server_requires_login = Some(!endpoint.is_empty());
-        if endpoint.is_empty() {
-            state.status = "disabled".into();
-            return Ok(());
-        }
-        let list = identities();
-        if !list.ok() {
-            return Err(list.error);
-        }
-        let selected = cache()
-            .lock()
-            .unwrap()
-            .selected
-            .get(&endpoint)
-            .cloned()
-            .unwrap_or_default();
-        if let Some((id, expires)) = select(&list, &endpoint, &selected, now()) {
-            let globals = LoreGlobalArgs {
-                identity: LoreString::from_bytes(id.as_bytes()),
-                ..Default::default()
+        if !path.trim().is_empty() && url.trim().is_empty() {
+            let Some(info) = local_user(path)? else {
+                state.server_requires_login = Some(false);
+                state.status = "disabled".into();
+                return Ok(());
             };
-            let info = call(
-                interface::lore_auth_local_user_info_async,
-                &globals,
-                &lore::auth::LoreAuthLocalUserInfoArgs {
-                    auth_endpoint: LoreString::from_bytes(endpoint.as_bytes()),
-                    user_ids: Default::default(),
-                    with_identity_token: 0,
-                    with_access_token: 0,
-                },
-            );
-            if !info.ok() {
-                return Err(info.error);
-            }
-            let name = info
-                .data("authUserInfo")
-                .find(|u| u["id"] == id)
-                .and_then(|u| u["name"].as_str())
-                .unwrap_or(&id)
-                .to_string();
+            state.server_requires_login = Some(true);
+            let Some(token) = info.data("authUserToken").next() else {
+                state.status = "required".into();
+                return Ok(());
+            };
+            let id = token["id"].as_str().unwrap_or("").to_string();
+            let name = info.data("authUserInfo").find(|u| u["id"] == id.as_str()).and_then(|u| u["name"].as_str()).filter(|n| !n.is_empty()).unwrap_or(&id).to_string();
             if let Some((refreshable, refresh_expires, valid)) = session_info(&info, &id) {
                 state.refreshable = refreshable;
                 state.refresh_expires = refresh_expires;
                 state.session_valid = Some(valid);
             }
+            state.expires = token["expires"].as_u64().unwrap_or(0);
+            state.status = session_status(state.expires, state.session_valid, now()).into();
             state.user = Some(User { id, name });
-            state.expires = expires;
-            state.status = session_status(expires, state.session_valid, now()).into();
-        } else {
+            return Ok(());
+        }
+        // A server URL alone: ask the server for its repositories with the login TOME knows.
+        let url = remote(path, url)?;
+        let login = login_for_url(&url);
+        let identity = login.as_ref().map(|(id, _)| id.clone()).unwrap_or_default();
+        let globals = LoreGlobalArgs { identity: LoreString::from_bytes(identity.as_bytes()), ..Default::default() };
+        let list = call(interface::lore_repository_list_async, &globals, &lore::repository::LoreRepositoryListArgs { url: LoreString::from_bytes(url.as_bytes()) });
+        if list.ok() {
+            match login {
+                Some((id, endpoint)) => {
+                    state.server_requires_login = Some(true);
+                    let expires = logins(&identities()).into_iter().find(|(e, user, _)| *e == endpoint && *user == id).map(|(_, _, x)| x).unwrap_or(0);
+                    state.expires = expires;
+                    state.status = token_status(expires, now()).into();
+                    state.user = Some(User { name: id.clone(), id });
+                }
+                None => {
+                    state.server_requires_login = Some(false);
+                    state.status = "disabled".into();
+                }
+            }
+        } else if list.error.contains("Not authenticated") || list.error.contains("expired") {
+            state.server_requires_login = Some(true);
             state.status = "required".into();
+        } else {
+            return Err(list.error);
         }
         Ok::<_, String>(())
     })();
@@ -255,27 +250,16 @@ pub fn state(path: &str, url: &str) -> AuthState {
 }
 
 /// 인증 서버에서는 설정 이름이나 기존 작업본 신원 대신 로그인 ID를 명시한다.
-pub fn identity_for_remote(url: &str, fallback: &str, online: bool) -> String {
-    let known = cache().lock().unwrap().endpoints.get(url).cloned();
-    let endpoint = known.or_else(|| online.then(|| endpoint(url, false).ok()).flatten());
-    let Some(endpoint) = endpoint.filter(|e| !e.is_empty()) else {
-        return fallback.to_string();
-    };
-    let selected = cache()
-        .lock()
-        .unwrap()
-        .selected
-        .get(&endpoint)
-        .cloned()
-        .unwrap_or_default();
-    select(&identities(), &endpoint, &selected, now())
-        .map(|(id, _)| id)
-        .unwrap_or_default()
+pub fn identity_for_remote(url: &str, fallback: &str, _online: bool) -> String {
+    login_for_url(url).map(|(id, _)| id).unwrap_or_else(|| fallback.to_string())
 }
-pub fn identity_for_path(path: &str, fallback: &str, online: bool) -> String {
-    remote(path, "")
-        .map(|url| identity_for_remote(&url, fallback, online))
-        .unwrap_or_else(|_| fallback.into())
+pub fn identity_for_path(path: &str, fallback: &str, _online: bool) -> String {
+    match local_user(path) {
+        Ok(Some(info)) => info.data("authUserToken").next().and_then(|t| t["id"].as_str()).map(str::to_string).unwrap_or_default(),
+        Ok(None) => fallback.to_string(),
+        // Not a working copy yet (clone, create): the server URL decides.
+        Err(_) => remote(path, "").map(|url| identity_for_remote(&url, fallback, true)).unwrap_or_else(|_| fallback.into()),
+    }
 }
 
 pub fn login(path: &str, url: &str, watch: &mut dyn FnMut(&Value)) -> CallResult {
@@ -289,6 +273,7 @@ pub fn login(path: &str, url: &str, watch: &mut dyn FnMut(&Value)) -> CallResult
             };
         }
     };
+    let before = logins(&identities());
     let result = call_watching(
         interface::lore_auth_login_interactive_async,
         &LoreGlobalArgs::default(),
@@ -312,45 +297,43 @@ pub fn login(path: &str, url: &str, watch: &mut dyn FnMut(&Value)) -> CallResult
             .data("authUserInfo")
             .next()
             .and_then(|u| u["id"].as_str())
-        && let Ok(endpoint) = endpoint(&url, true)
+        && let Some((endpoint, id)) = changed_login(&before, &logins(&identities()), id)
     {
-        cache()
-            .lock()
-            .unwrap()
-            .selected
-            .insert(endpoint, id.to_string());
+        cache().lock().unwrap().logins.insert(url, (id, endpoint));
     }
     result
 }
 
 pub fn logout(path: &str, url: &str) -> Result<(), String> {
-    let endpoint = endpoint(&remote(path, url)?, true)?;
-    if endpoint.is_empty() {
-        return Ok(());
-    }
-    let state = state(path, url);
+    let url = remote(path, url)?;
     // 빈 ID는 모든 사용자를 삭제하므로 대상 사용자가 없으면 호출하지 않는다.
-    let Some(user) = state.user else {
-        return if state.status == "error" {
-            Err(state.detail)
-        } else {
-            Ok(())
-        };
+    let (id, endpoint) = match login_for_url(&url) {
+        Some(found) => found,
+        None if !path.trim().is_empty() => match local_user(path)? {
+            Some(info) => match info.data("authUserToken").next().and_then(|t| t["id"].as_str()) {
+                // The endpoint resolves from the repository when it is left empty.
+                Some(id) => (id.to_string(), String::new()),
+                None => return Ok(()),
+            },
+            None => return Ok(()),
+        },
+        None => return Ok(()),
     };
+    let globals = if endpoint.is_empty() { repository_globals(path) } else { LoreGlobalArgs::default() };
     let result = call(
         interface::lore_auth_logout_async,
-        &LoreGlobalArgs::default(),
+        &globals,
         &lore::auth::LoreAuthLogoutArgs {
             auth_url: LoreString::from_bytes(endpoint.as_bytes()),
             resource: LoreString::default(),
-            user_id: LoreString::from_bytes(user.id.as_bytes()),
+            user_id: LoreString::from_bytes(id.as_bytes()),
         },
     );
     // Lore 0.12부터 로그아웃은 로컬 토큰을 지운 뒤 제공자에서 refresh token을 폐기한다.
-    // 폐기에 실패해도 토큰은 이미 지워졌으므로 선택·연결은 항상 정리하고, 실패는 접두어로 따로 알린다.
-    cache().lock().unwrap().selected.remove(&endpoint);
+    // 폐기에 실패해도 토큰은 이미 지워졌으므로 선택은 항상 정리하고, 실패는 접두어로 따로 알린다.
+    cache().lock().unwrap().logins.remove(&url);
     // 재사용 연결에 남은 인증 정보도 제거해야 로그아웃이 즉시 적용된다.
-    lore_revision::interface::drop_connections();
+    crate::drop_connections();
     if result.ok() {
         Ok(())
     } else {
@@ -393,35 +376,25 @@ mod tests {
         assert_eq!(session_info(&list, "missing"), None);
     }
     #[test]
-    fn selection_filters_endpoint_resource_and_expiry() {
+    fn logins_skip_resource_tokens_and_normalize_endpoints() {
         let list = CallResult {
             status: 0,
             error: String::new(),
             events: vec![
-                json!({"tagName":"authIdentity","data":{"authUrl":"other","resource":"","userId":"other","expires":0}}),
-                json!({"tagName":"authIdentity","data":{"authUrl":"issuer","resource":"repo","userId":"resource","expires":0}}),
-                json!({"tagName":"authIdentity","data":{"authUrl":"issuer","resource":"","userId":"expired","expires":1}}),
-                json!({"tagName":"authIdentity","data":{"authUrl":"issuer","resource":"","userId":"current","expires":0}}),
+                json!({"tagName":"authIdentity","data":{"authUrl":"issuer/","resource":"","userId":"me","expires":5}}),
+                json!({"tagName":"authIdentity","data":{"authUrl":"issuer","resource":"urc-1","userId":"me","expires":0}}),
+                json!({"tagName":"authIdentity","data":{"authUrl":"other","resource":"","userId":"","expires":0}}),
             ],
         };
-        assert_eq!(select(&list, "issuer", "", 10), Some(("current".into(), 0)));
-        assert_eq!(
-            select(&list, "issuer", "expired", 10),
-            Some(("expired".into(), 1))
-        );
-        assert_eq!(select(&list, "missing", "", 10), None);
-        // 서버 환경은 issuer 끝 '/'를 그대로 주고, 토큰 저장소는 떼어 기록한다.
-        assert_eq!(
-            select(&list, "issuer/", "", 10),
-            Some(("current".into(), 0))
-        );
-        assert_eq!(
-            normalize_endpoint("oidc+http://h/auth/v1/"),
-            "oidc+http://h/auth/v1"
-        );
-        assert_eq!(
-            select(&list, "issuer", "current", 0),
-            Some(("current".into(), 0))
-        );
+        assert_eq!(logins(&list), vec![("issuer".to_string(), "me".to_string(), 5)]);
+    }
+    #[test]
+    fn the_changed_login_is_the_new_or_renewed_entry() {
+        let e = |endpoint: &str, id: &str, x: u64| (endpoint.to_string(), id.to_string(), x);
+        let before = vec![e("a", "me", 1), e("b", "me", 1)];
+        let after = vec![e("a", "me", 1), e("b", "me", 9)];
+        assert_eq!(changed_login(&before, &after, "me"), Some(("b".into(), "me".into())));
+        assert_eq!(changed_login(&before, &before, "me"), Some(("a".into(), "me".into())));
+        assert_eq!(changed_login(&before, &after, "other"), None);
     }
 }

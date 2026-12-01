@@ -143,6 +143,9 @@ pub fn list_repositories(url: &str, identity: &str) -> CallResult {
 pub use auth::AuthState;
 
 /// Closes Lore's reused server connections (after a logout, or before a working copy moves).
+/// The one call TOME still makes outside Lore's C interface (0.14 has no such call, and
+/// `lore_shutdown` cannot be undone in a process): without it a logout would not apply to
+/// connections already open.
 pub fn drop_connections() {
     lore_revision::interface::drop_connections();
 }

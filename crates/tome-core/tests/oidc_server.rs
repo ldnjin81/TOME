@@ -128,7 +128,7 @@ fn login_same_process_clone_push_and_logout() {
     );
     eprintln!("OIDC 단계: 로그아웃");
     auth::logout("", &server).unwrap();
-    assert_eq!(auth::state("", &server).status, "required");
+    { let st = auth::state("", &server); assert_eq!(st.status, "required", "{st:?}"); }
     assert!(
         !tome_core::list_repositories(&server, "settings-author").ok(),
         "로그아웃 후 목록 접근 차단"
