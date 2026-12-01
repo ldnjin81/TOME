@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<title>TOME for Lore — 디자인 시안 (메인)</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+/* ── 토큰: Dr UI 디자인 언어(design-refs/dr-ui-language) 값을 TOME 이름으로 ───────────────── */
+:root {
+  --ground: #eef1f6; --backdrop-a: #c7d6ff; --backdrop-b: #ffd6c2; --backdrop-c: #d4efe2;
+  --pane: rgba(255,255,255,.72); --pane-strong: rgba(255,255,255,.9);
+  --stroke: rgba(255,255,255,.75); --highlight: rgba(255,255,255,.95); --hairline: rgba(20,24,34,.08);
+  --ink: #14161c; --ink-muted: #555c69; --ink-faint: #9097a4;
+  --accent: #2563eb; --on-accent: #fff; --accent-soft: rgba(37,99,235,.12);
+  --chip: #16181e; --on-chip: #fff; --ember: #e8552b;
+  --success: #0f7a57; --warning: #9a5800; --danger: #c2362b;
+  --lane-1: #2563eb; --lane-2: #c2410c; --lane-3: #7c3aed; --lane-4: #0f7a57;
+  --shadow-pane: inset 0 1px 0 var(--highlight), 0 16px 48px -16px rgba(24,32,56,.28);
+  --shadow-float: 0 8px 24px -8px rgba(24,32,56,.22);
+  --shadow-chip: 0 4px 12px -4px rgba(22,24,30,.45);
+  --r-xs: 6px; --r-sm: 10px; --r-md: 14px; --r-lg: 20px; --r-xl: 28px;
+  --ease-out: cubic-bezier(.2,.8,.2,1);
+  font-family: "Pretendard Variable", Pretendard, "SF Pro Text", -apple-system, "Noto Sans KR", system-ui, sans-serif;
+  font-size: 14px; line-height: 20px; color: var(--ink);
+  font-feature-settings: "tnum" 0, "ss06" 1;
+}
+[data-theme=dark] {
+  --ground: #0d1016; --backdrop-a: #1c2b4d; --backdrop-b: #40222b; --backdrop-c: #11322b;
+  --pane: rgba(30,33,40,.66); --pane-strong: rgba(22,24,30,.86);
+  --stroke: rgba(255,255,255,.10); --highlight: rgba(255,255,255,.16); --hairline: rgba(255,255,255,.07);
+  --ink: #f2f4f8; --ink-muted: #a7aebb; --ink-faint: #666d7b;
+  --accent: #6ea0ff; --on-accent: #0b1430; --accent-soft: rgba(110,160,255,.16);
+  --chip: #f2f4f8; --on-chip: #16181e; --ember: #ff7a4d;
+  --success: #4fd1a1; --warning: #f5b14c; --danger: #ff7a6e;
+  --lane-1: #6ea0ff; --lane-2: #ff9a6b; --lane-3: #b79cff; --lane-4: #4fd1a1;
+  --shadow-pane: inset 0 1px 0 var(--highlight), 0 20px 56px -18px rgba(0,0,0,.7);
+  --shadow-float: 0 10px 28px -10px rgba(0,0,0,.65);
+  --shadow-chip: 0 4px 14px -4px rgba(0,0,0,.6);
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+/* 바탕: 흐린 색 덩어리를 그라데이션으로 한 번만 칠한다. 실시간 blur 필터는 없다(가볍게). */
+body {
+  background:
+    radial-gradient(42% 55% at 8% 12%, var(--backdrop-a), transparent 70%),
+    radial-gradient(38% 50% at 92% 8%, var(--backdrop-b), transparent 70%),
+    radial-gradient(45% 55% at 70% 100%, var(--backdrop-c), transparent 70%),
+    var(--ground);
+  background-attachment: fixed;
+  color: var(--ink);
+}
+button { font: inherit; color: inherit; }
+svg.i { width: 18px; height: 18px; flex: none; }
+
+.app { display: grid; grid-template-columns: 64px minmax(0,1fr) 380px; gap: 12px; height: 100vh; padding: 12px; }
+
+/* 판(pane): 반투명 채움 + 윗면 반사광 + 1px 테두리. backdrop-filter 없이 유리 느낌만. */
+.pane { background: var(--pane); border: 1px solid var(--stroke); border-radius: var(--r-xl); box-shadow: var(--shadow-pane); min-height: 0; }
+.pane.strong { background: var(--pane-strong); }
+
+/* ── 레일 ── */
+.rail { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 14px 0; }
+.mark { width: 34px; height: 34px; border-radius: 11px; background: var(--chip); color: var(--on-chip); display: grid; place-items: center; font-weight: 800; letter-spacing: -.04em; margin-bottom: 10px; box-shadow: var(--shadow-chip); }
+.rail button { width: 40px; height: 40px; border: 0; border-radius: var(--r-md); background: transparent; color: var(--ink-muted); display: grid; place-items: center; cursor: pointer; position: relative; transition: background .22s var(--ease-out), color .22s var(--ease-out); }
+.rail button:hover { background: var(--accent-soft); color: var(--ink); }
+.rail button[aria-current=page] { background: var(--chip); color: var(--on-chip); box-shadow: var(--shadow-chip); }
+.rail .badge { position: absolute; top: 7px; right: 7px; width: 7px; height: 7px; border-radius: 50%; background: var(--ember); }
+.rail .spacer { flex: 1; }
+.avatar { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 700; color: #0b1430; }
+
+/* ── 본문 ── */
+.main { display: flex; flex-direction: column; overflow: hidden; }
+.head { display: flex; align-items: center; gap: 12px; padding: 16px 20px 12px; }
+.repo { display: flex; flex-direction: column; }
+.repo b { font-size: 20px; line-height: 26px; font-weight: 650; letter-spacing: -.01em; }
+.repo span { color: var(--ink-muted); font-size: 12px; line-height: 16px; }
+.branch-pill { margin-left: 6px; display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px 6px 8px; border-radius: 999px; border: 1px solid var(--hairline); background: var(--pane-strong); font-weight: 500; font-size: 13px; cursor: pointer; }
+.branch-pill svg { color: var(--accent); }
+.grow { flex: 1; }
+.cmd { display: flex; align-items: center; gap: 8px; width: 260px; padding: 7px 10px 7px 12px; border-radius: 999px; border: 1px solid var(--hairline); background: color-mix(in srgb, var(--pane-strong) 70%, transparent); color: var(--ink-faint); font-size: 13px; }
+.cmd kbd { margin-left: auto; font: 12px/16px "JetBrains Mono", "SF Mono", Menlo, monospace; padding: 1px 6px; border-radius: var(--r-xs); border: 1px solid var(--hairline); color: var(--ink-muted); }
+.sync { display: inline-flex; align-items: center; gap: 8px; border: 0; border-radius: 999px; padding: 8px 14px; background: var(--accent); color: var(--on-accent); font-weight: 600; font-size: 13px; cursor: pointer; }
+.sync .count { background: color-mix(in srgb, var(--on-accent) 18%, transparent); border-radius: 999px; padding: 0 7px; font-variant-numeric: tabular-nums; }
+
+/* 알약 탭: 활성 칩이 미끄러진다(스프링 대신 220ms 이즈 아웃) */
+.tabs { position: relative; display: inline-flex; gap: 2px; padding: 3px; margin: 0 20px 10px; border-radius: 999px; background: color-mix(in srgb, var(--ink) 6%, transparent); align-self: flex-start; }
+.tabs button { position: relative; z-index: 1; border: 0; background: none; padding: 6px 14px; border-radius: 999px; font-size: 13px; font-weight: 500; color: var(--ink-muted); cursor: pointer; transition: color .22s var(--ease-out); }
+.tabs button[aria-selected=true] { color: var(--on-chip); }
+.tabs .lens { position: absolute; z-index: 0; top: 3px; bottom: 3px; border-radius: 999px; background: var(--chip); box-shadow: var(--shadow-chip); transition: left .22s var(--ease-out), width .22s var(--ease-out); }
+.tabs .n { margin-left: 6px; font-variant-numeric: tabular-nums; opacity: .7; }
+
+/* ── Smartlog ── */
+.log { flex: 1; overflow: auto; padding: 4px 12px 16px 8px; }
+.when { display: flex; align-items: center; gap: 10px; color: var(--ink-faint); font-size: 12px; margin: 14px 0 6px 64px; }
+.when::after { content: ""; flex: 1; height: 1px; background: var(--hairline); }
+.group { display: grid; grid-template-columns: 56px minmax(0,1fr); }
+.lanes { position: relative; }
+.lanes svg { position: absolute; inset: 0; width: 56px; height: 100%; overflow: visible; }
+.who { display: flex; align-items: baseline; gap: 8px; padding: 8px 4px 4px; }
+.who .avatar { width: 20px; height: 20px; font-size: 9px; border-radius: 6px; align-self: center; }
+.who b { font-weight: 600; font-size: 13px; }
+.who time { color: var(--ink-faint); font-size: 12px; }
+.rev { display: flex; align-items: center; gap: 10px; height: 36px; padding: 0 12px; margin: 2px 0; border-radius: var(--r-md); cursor: pointer; transition: background .22s var(--ease-out); }
+.rev:hover { background: color-mix(in srgb, var(--ink) 5%, transparent); }
+.rev[aria-selected=true] { background: var(--accent-soft); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 35%, transparent); }
+.rev .msg { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rev .num { font: 12px/16px "JetBrains Mono", "SF Mono", Menlo, monospace; color: var(--ink-faint); }
+.tag { font-size: 11px; line-height: 16px; font-weight: 600; padding: 1px 8px; border-radius: 999px; }
+.tag.draft { color: var(--warning); background: color-mix(in srgb, var(--warning) 14%, transparent); }
+.tag.head { color: var(--accent); background: var(--accent-soft); }
+.tag.lock { color: var(--ink-muted); background: color-mix(in srgb, var(--ink) 7%, transparent); display: inline-flex; gap: 4px; align-items: center; }
+.files { color: var(--ink-faint); font-size: 12px; font-variant-numeric: tabular-nums; }
+
+/* 작업 중(미커밋) 카드 */
+.wip { margin: 6px 0 4px 56px; padding: 14px 16px; border-radius: var(--r-lg); border: 1px dashed color-mix(in srgb, var(--lane-1) 55%, transparent); background: color-mix(in srgb, var(--lane-1) 6%, transparent); display: flex; align-items: center; gap: 14px; }
+.wip .thumbs { display: flex; }
+.wip .thumbs i { width: 30px; height: 30px; border-radius: 8px; border: 2px solid var(--ground); margin-left: -8px; background-size: cover; }
+.wip .thumbs i:first-child { margin-left: 0; }
+.wip p { margin: 0; flex: 1; }
+.wip p small { display: block; color: var(--ink-muted); font-size: 12px; }
+.ghost { border: 1px solid var(--hairline); background: var(--pane-strong); border-radius: 999px; padding: 6px 12px; font-size: 13px; font-weight: 500; cursor: pointer; }
+
+/* ── 상세 ── */
+.detail { display: flex; flex-direction: column; overflow: hidden; }
+.detail header { padding: 18px 20px 14px; border-bottom: 1px solid var(--hairline); }
+.detail h2 { margin: 0 0 6px; font-size: 15px; line-height: 20px; font-weight: 600; }
+.detail .meta { display: flex; align-items: center; gap: 8px; color: var(--ink-muted); font-size: 12px; }
+.detail .meta .avatar { width: 18px; height: 18px; font-size: 8px; border-radius: 5px; }
+.detail .desc { margin: 12px 0 0; color: var(--ink-muted); font-size: 13px; line-height: 19px; }
+.actions { display: flex; gap: 6px; margin-top: 14px; }
+.actions .ghost { display: inline-flex; gap: 6px; align-items: center; }
+.list-head { display: flex; align-items: center; padding: 12px 20px 6px; color: var(--ink-muted); font-size: 12px; }
+.seg { margin-left: auto; display: inline-flex; border-radius: var(--r-sm); background: color-mix(in srgb, var(--ink) 6%, transparent); padding: 2px; }
+.seg button { border: 0; background: none; width: 28px; height: 24px; border-radius: 8px; display: grid; place-items: center; color: var(--ink-muted); cursor: pointer; }
+.seg button[aria-pressed=true] { background: var(--pane-strong); color: var(--ink); box-shadow: var(--shadow-float); }
+.seg svg.i { width: 15px; height: 15px; }
+.filelist { flex: 1; overflow: auto; padding: 0 10px 10px; }
+.file { display: grid; grid-template-columns: 40px minmax(0,1fr) auto; gap: 10px; align-items: center; padding: 6px 10px; border-radius: var(--r-md); }
+.file:hover { background: color-mix(in srgb, var(--ink) 5%, transparent); }
+.file .th { width: 40px; height: 40px; border-radius: 10px; background: color-mix(in srgb, var(--ink) 8%, transparent) center/cover; display: grid; place-items: center; color: var(--ink-muted); }
+.file .nm { min-width: 0; }
+.file .nm b { display: block; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.file .nm span { color: var(--ink-faint); font-size: 12px; }
+.chg { font-size: 11px; font-weight: 700; width: 20px; height: 20px; border-radius: 6px; display: grid; place-items: center; }
+.chg.m { color: var(--warning); background: color-mix(in srgb, var(--warning) 14%, transparent); }
+.chg.a { color: var(--success); background: color-mix(in srgb, var(--success) 14%, transparent); }
+.chg.d { color: var(--danger); background: color-mix(in srgb, var(--danger) 14%, transparent); }
+
+/* 제출 */
+.compose { margin: 0 12px 12px; padding: 12px; border-radius: var(--r-lg); background: var(--pane-strong); border: 1px solid var(--hairline); }
+.compose textarea { width: 100%; resize: none; border: 0; outline: 0; background: none; font: inherit; color: var(--ink); height: 40px; }
+.compose textarea::placeholder { color: var(--ink-faint); }
+.compose .row { display: flex; align-items: center; gap: 8px; }
+.compose .row small { color: var(--ink-faint); font-size: 12px; }
+.split { margin-left: auto; display: inline-flex; border-radius: 999px; overflow: hidden; background: var(--accent); color: var(--on-accent); }
+.split button { border: 0; background: none; color: inherit; padding: 8px 14px; font-weight: 600; font-size: 13px; display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+.split button + button { padding: 8px 10px; border-left: 1px solid color-mix(in srgb, var(--on-accent) 25%, transparent); }
+
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+.theme-toggle { position: fixed; right: 18px; bottom: 18px; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <!-- EDS (MIT) 아이콘 경로: ui/src/icons/eds.tsx와 같은 것 -->
+    <path id="p-lore" d="M18.31 12c.31-.265.577-.51.817-.74 1.97-1.9 2.767-3.553 2.189-4.54-.578-.983-2.438-1.134-5.1-.41l-.218.06.181.133a7.1 7.1 0 0 1 1.903 2.127c.286.483-.098 1.337-1.048 2.347a30 30 0 0 0-3.206-2.087 31 31 0 0 0-3.446-1.68c.418-1.313.977-2.064 1.555-2.064.148 0 1.46-.018 2.819.555l.209.087-.055-.214c-.692-2.624-1.753-4.13-2.911-4.13-1.16 0-2.22 1.506-2.912 4.13-.083.317-.163.667-.242 1.062-.388-.13-.735-.235-1.061-.326-2.662-.724-4.522-.576-5.1.41-.578.984.218 2.64 2.189 4.54l.163.158.027-.22a7.1 7.1 0 0 1 .926-2.682c.286-.483 1.23-.586 2.597-.284A29 29 0 0 0 8.346 12c0 1.285.08 2.552.24 3.768-1.368.302-2.311.2-2.6-.29a7 7 0 0 1-.92-2.672l-.027-.22-.163.156c-1.974 1.898-2.77 3.55-2.192 4.537.578.984 2.438 1.135 5.1.41.323-.087.67-.192 1.06-.325.08.398.16.748.243 1.062.692 2.624 1.753 4.13 2.912 4.13 1.158 0 2.219-1.506 2.91-4.13l.056-.214-.21.087a7.4 7.4 0 0 1-2.827.555c-.569 0-1.132-.751-1.55-2.063a31 31 0 0 0 3.446-1.68 30 30 0 0 0 3.207-2.088c.95 1.01 1.33 1.864 1.045 2.353a7.2 7.2 0 0 1-1.9 2.12l-.181.133.218.06c2.662.725 4.522.577 5.1-.41.578-.983-.218-2.64-2.189-4.54q-.354-.343-.818-.739zm-2.374 0a20 20 0 0 1-2.81 1.919 19.6 19.6 0 0 1-3.095 1.427A19 19 0 0 1 9.742 12c0-1.168.098-2.32.29-3.346.998.353 2.068.845 3.095 1.427A19.5 19.5 0 0 1 15.937 12"/>
+    <path id="p-merge" d="M6 2.25a3.75 3.75 0 0 1 .75 7.425V12c0 2.9 2.35 5.25 5.25 5.25h2.325a3.751 3.751 0 1 1 0 1.5H12a6.74 6.74 0 0 1-5.25-2.509V20a.75.75 0 0 1-1.5 0V9.675A3.751 3.751 0 0 1 6 2.25m12 13.5a2.25 2.25 0 1 0 0 4.5 2.25 2.25 0 0 0 0-4.5m-12-12a2.25 2.25 0 1 0 0 4.5 2.25 2.25 0 0 0 0-4.5"/>
+    <path id="p-branch" d="M18 2.25a3.75 3.75 0 0 1 .75 7.425V12A6.75 6.75 0 0 1 12 18.75H9.675a3.751 3.751 0 1 1-4.425-4.426V4a.75.75 0 0 1 1.5 0v10.324a3.76 3.76 0 0 1 2.925 2.926H12c2.9 0 5.25-2.35 5.25-5.25V9.675A3.751 3.751 0 0 1 18 2.25M6 15.75a2.25 2.25 0 1 0 0 4.5 2.25 2.25 0 0 0 0-4.5m12-12a2.25 2.25 0 1 0 0 4.5 2.25 2.25 0 0 0 0-4.5"/>
+  </defs>
+</svg>
+<!-- 선 아이콘(1.5px, Lucide 계열 모양) -->
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="i-log" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="2"/><circle cx="6" cy="18" r="2"/><path d="M6 8v8M11 6h9M11 18h9M11 12h6"/></symbol>
+  <symbol id="i-assets" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></symbol>
+  <symbol id="i-branches" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="6" cy="5" r="2"/><circle cx="6" cy="19" r="2"/><circle cx="18" cy="8" r="2"/><path d="M6 7v10M18 10c0 4-6 3-11.5 7"/></symbol>
+  <symbol id="i-tools" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 6.5a4 4 0 0 0 5 5l-8 8a2.1 2.1 0 0 1-3-3l8-8a4 4 0 0 0-2-2z"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></symbol>
+  <symbol id="i-sync" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M7 10l5 5 5-5"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><rect x="4" y="5" width="4" height="4" rx="1"/><rect x="4" y="15" width="4" height="4" rx="1"/><path d="M11 7h9M11 17h9"/></symbol>
+  <symbol id="i-rows" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 6h16M4 10h16M4 14h16M4 18h16"/></symbol>
+  <symbol id="i-cube" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/></symbol>
+  <symbol id="i-sound" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2"/></symbol>
+  <symbol id="i-pick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="7" cy="17" r="2.5"/><circle cx="17" cy="7" r="2.5"/><path d="M9 15l6-6"/></symbol>
+  <symbol id="i-revert" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></symbol>
+</svg>
+
+<div class="app">
+  <nav class="pane rail" aria-label="화면">
+    <div class="mark" aria-label="TOME for Lore">T</div>
+    <button aria-current="page" title="Smartlog"><svg class="i"><use href="#i-log"/></svg></button>
+    <button title="에셋"><svg class="i"><use href="#i-assets"/></svg></button>
+    <button title="잠금"><svg class="i"><use href="#i-lock"/></svg><span class="badge"></span></button>
+    <button title="브랜치"><svg class="i"><use href="#i-branches"/></svg></button>
+    <button title="도구"><svg class="i"><use href="#i-tools"/></svg></button>
+    <span class="spacer"></span>
+    <button title="설정"><svg class="i"><use href="#i-gear"/></svg></button>
+    <span class="avatar" style="background:#9cc2ff" title="ldnjin">LD</span>
+  </nav>
+
+  <main class="pane main">
+    <div class="head">
+      <div class="repo"><b>ProjectDS</b><span>NAS · lore://nas.local · 접속됨</span></div>
+      <button class="branch-pill"><svg class="i" viewBox="0 0 24 24" fill="currentColor"><use href="#p-branch"/></svg>feat/eve-skill<svg class="i" style="width:14px;height:14px;color:var(--ink-faint)"><use href="#i-down"/></svg></button>
+      <span class="grow"></span>
+      <div class="cmd"><svg class="i" style="width:15px;height:15px"><use href="#i-search"/></svg>리비전·파일·명령 찾기<kbd>Ctrl K</kbd></div>
+      <button class="sync"><svg class="i" style="width:16px;height:16px"><use href="#i-sync"/></svg>받기<span class="count">3</span></button>
+    </div>
+
+    <div class="tabs" role="tablist">
+      <span class="lens" style="left:3px;width:84px"></span>
+      <button role="tab" aria-selected="true" style="width:84px">내 스택<span class="n">4</span></button>
+      <button role="tab" aria-selected="false">전체 히스토리</button>
+      <button role="tab" aria-selected="false">팀 head</button>
+    </div>
+
+    <div class="log">
+      <div class="group">
+        <div class="lanes"><svg viewBox="0 0 56 90" preserveAspectRatio="none"><path d="M28 30V90" stroke="var(--lane-1)" stroke-width="2" stroke-dasharray="3 4" fill="none"/></svg></div>
+        <div></div>
+      </div>
+      <div class="wip" style="margin-top:0">
+        <div class="thumbs">
+          <i style="background-image:linear-gradient(135deg,#6b4f3a,#c9a27a)"></i>
+          <i style="background-image:linear-gradient(135deg,#253a5e,#6ea0ff)"></i>
+          <i style="background-image:linear-gradient(135deg,#3a2f52,#b79cff)"></i>
+        </div>
+        <p>작업 중인 변경 7개<small>BP_Eve, ABP_Eve_Skill 외 5개 · 2개는 내가 잠금</small></p>
+        <button class="ghost">변경 보기</button>
+      </div>
+
+      <div class="when">오늘</div>
+      <div class="group">
+        <div class="lanes">
+          <svg viewBox="0 0 56 160">
+            <path d="M28 0V160" stroke="var(--lane-1)" stroke-width="2" fill="none"/>
+            <g transform="translate(19 42)"><circle cx="9" cy="9" r="10.5" fill="var(--ground)" stroke="var(--lane-1)" stroke-width="1.2" stroke-dasharray="2.5 2"/><g transform="scale(.75)"><use href="#p-lore" fill="var(--lane-1)" fill-opacity=".6"/></g></g>
+            <g transform="translate(19 82)"><circle cx="9" cy="9" r="10.5" fill="var(--ground)" stroke="var(--lane-1)" stroke-width="1.2" stroke-dasharray="2.5 2"/><g transform="scale(.75)"><use href="#p-lore" fill="var(--lane-1)" fill-opacity=".6"/></g></g>
+            <g transform="translate(19 122)"><circle cx="9" cy="9" r="10.5" fill="var(--ground)"/><g transform="scale(.75)"><use href="#p-lore" fill="var(--lane-1)"/></g></g>
+          </svg>
+        </div>
+        <div>
+          <div class="who"><span class="avatar" style="background:#9cc2ff">LD</span><b>ldnjin</b><time>14:52</time></div>
+          <div class="rev" aria-selected="true"><span class="msg">Eve 스킬: 회피 직후 반격 입력 창 0.25초로</span><span class="tag draft">미푸시</span><span class="files">3 파일</span><span class="num">r58</span></div>
+          <div class="rev"><span class="msg">ABP_Eve_Skill 루트 모션 정리</span><span class="tag draft">미푸시</span><span class="files">1 파일</span><span class="num">r57</span></div>
+          <div class="rev"><span class="msg">Eve 스킬 스탠스 전환 애니메이션 교체</span><span class="tag lock"><svg class="i" style="width:12px;height:12px"><use href="#i-lock"/></svg>잠금 2</span><span class="files">6 파일</span><span class="num">r56</span></div>
+        </div>
+      </div>
+
+      <div class="group">
+        <div class="lanes">
+          <svg viewBox="0 0 56 120">
+            <path d="M28 0V120" stroke="var(--lane-1)" stroke-width="2" fill="none"/>
+            <path d="M28 60C28 40 46 40 46 20V0" stroke="var(--lane-2)" stroke-width="2" fill="none"/>
+            <g transform="translate(19 82)"><circle cx="9" cy="9" r="10.5" fill="var(--ground)"/><g transform="scale(.75)"><use href="#p-merge" fill="var(--lane-1)"/></g></g>
+          </svg>
+        </div>
+        <div>
+          <div class="who"><span class="avatar" style="background:#ffb38a">CX</span><b>codex-pc</b><time>11:08</time></div>
+          <div class="rev"><span class="msg">main 병합: 카메라 장애물 처리</span><span class="files">14 파일</span><span class="num">r55</span></div>
+        </div>
+      </div>
+
+      <div class="when">어제</div>
+      <div class="group">
+        <div class="lanes">
+          <svg viewBox="0 0 56 160">
+            <path d="M28 0V160" stroke="var(--lane-1)" stroke-width="2" fill="none"/>
+            <g transform="translate(19 42)"><circle cx="9" cy="9" r="10.5" fill="var(--ground)"/><g transform="scale(.75)"><use href="#p-lore" fill="var(--lane-1)"/></g></g>
+            <g transform="translate(19 82)"><circle cx="9" cy="9" r="10.5" fill="var(--ground)"/><g transform="scale(.75)"><use href="#p-lore" fill="var(--lane-1)"/></g></g>
+            <g transform="translate(19 122)"><circle cx="9" cy="9" r="10.5" fill="var(--ground)"/><g transform="scale(.75)"><use href="#p-lore" fill="var(--lane-1)"/></g></g>
+          </svg>
+        </div>
+        <div>
+          <div class="who"><span class="avatar" style="background:#c9b6ff">CM</span><b>claude-mac</b><time>22:41</time></div>
+          <div class="rev"><span class="msg">Eve 얼굴 표정 블렌드 셰이프 연결</span><span class="files">4 파일</span><span class="num">r54</span></div>
+          <div class="rev"><span class="msg">손목 IK 떨림 수정</span><span class="files">2 파일</span><span class="num">r53</span></div>
+          <div class="rev"><span class="msg">입력 버퍼 테스트 맵 추가</span><span class="tag head">main</span><span class="files">1 파일</span><span class="num">r52</span></div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <aside class="pane strong detail" aria-label="리비전 상세">
+    <header>
+      <h2>Eve 스킬: 회피 직후 반격 입력 창 0.25초로</h2>
+      <div class="meta"><span class="avatar" style="background:#9cc2ff">LD</span>ldnjin<span>오늘 14:52</span><span class="tag draft">미푸시</span></div>
+      <p class="desc">회피 끝 프레임에서 반격 입력을 받는 창이 0.1초라 패드에서 자주 놓쳤다. 0.25초로 늘리고 창 안 입력은 버퍼에 한 번만 담는다.</p>
+      <div class="actions">
+        <button class="ghost"><svg class="i" style="width:15px;height:15px"><use href="#i-pick"/></svg>다른 브랜치로 옮기기</button>
+        <button class="ghost"><svg class="i" style="width:15px;height:15px"><use href="#i-revert"/></svg>되돌리기</button>
+      </div>
+    </header>
+    <div class="list-head">바뀐 파일 3개
+      <div class="seg" role="group" aria-label="보기">
+        <button aria-pressed="false" title="격자"><svg class="i"><use href="#i-grid"/></svg></button>
+        <button aria-pressed="true" title="목록"><svg class="i"><use href="#i-list"/></svg></button>
+        <button aria-pressed="false" title="간략히"><svg class="i"><use href="#i-rows"/></svg></button>
+      </div>
+    </div>
+    <div class="filelist">
+      <div class="file"><span class="th" style="background-image:linear-gradient(135deg,#253a5e,#6ea0ff)"></span><span class="nm"><b>BP_Eve</b><span>Blueprint · Content/Characters/Eve</span></span><span class="chg m">M</span></div>
+      <div class="file"><span class="th" style="background-image:linear-gradient(135deg,#3a2f52,#b79cff)"></span><span class="nm"><b>ABP_Eve_Skill</b><span>애니메이션 블루프린트</span></span><span class="chg m">M</span></div>
+      <div class="file"><span class="th"><svg class="i"><use href="#i-sound"/></svg></span><span class="nm"><b>SFX_Eve_Counter</b><span>사운드 웨이브 · 0.8초</span></span><span class="chg a">A</span></div>
+    </div>
+    <div class="compose">
+      <textarea placeholder="무엇을 바꿨나요?"></textarea>
+      <div class="row"><small>Ctrl+Enter로 커밋</small>
+        <div class="split"><button><svg class="i" style="width:15px;height:15px"><use href="#i-send"/></svg>커밋하고 푸시</button><button aria-label="다른 방법"><svg class="i" style="width:14px;height:14px"><use href="#i-down"/></svg></button></div>
+      </div>
+    </div>
+  </aside>
+</div>
+</body>
+</html>
