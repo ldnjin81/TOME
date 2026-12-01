@@ -2,7 +2,7 @@ import { t, setLanguage, useLanguage, getLocale } from './i18n';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
-import type { Asset, AssetPreview, Keep, PendingRestack, RestackOutcome, RestackPlan, StackInfo, JobEvent, JobOp, JobProgress, LoreNotification, AuthState, BranchState, Restored, DiffFile, FilePatch, Resolution, RevisionChanges, Branch, Done, Graph, Lock, Overview, Revision, Settings, Status, Tool, ToolContext, ToolOutput, ToolSelection, ToolSet, ViewChange } from './types';
+import type { Asset, AssetPreview, RestackOutcome, RestackPlan, StackInfo, JobEvent, JobOp, JobProgress, LoreNotification, AuthState, BranchState, Restored, DiffFile, FilePatch, Resolution, RevisionChanges, Branch, Done, Graph, Lock, Overview, Revision, Settings, Status, Tool, ToolContext, ToolOutput, ToolSelection, ToolSet, ViewChange } from './types';
 import { ContextMenu, OutputPanel, RunDialog, ToolManager, ToolMenu, toolsFor, type ToolEntry } from './Tools';
 import Changes from './Changes';
 import Updater from './Updater';
@@ -11,7 +11,7 @@ import SetupDialog, { browseFolder } from './SetupDialog';
 import BranchExplorer from './BranchExplorer';
 import type { ExplorerLayout } from './branchExplorerLogic';
 import Smartlog, { branchColor, isDraft, type RestackRequest } from './Smartlog';
-import { FoldDialog, RestackDialog, RestackPanel } from './Restack';
+import { FoldDialog, RestackDialog } from './Restack';
 import type { FoldRequest } from './stackLogic';
 import { explainError, needsLogin } from './errors';
 import AuthPanel, { AuthDialog } from './AuthPanel';
@@ -97,8 +97,6 @@ export default function App() {
   const [stackInfo, setStackInfo] = useState<StackInfo | null>(null);
   const [restackReq, setRestackReq] = useState<RestackRequest | null>(null);
   const [foldReq, setFoldReq] = useState<FoldRequest | null>(null);
-  const [pendingRestack, setPendingRestack] = useState<PendingRestack | null>(null);
-  const [restackChoices, setRestackChoices] = useState<Record<string, Keep>>({});
 
   async function saveSettings(next: Settings) {
     setLanguage(next.language ?? '');
@@ -152,7 +150,6 @@ export default function App() {
       setPreviews({});
       setStackInfo(null);
       void loadStack(where);
-      invoke<PendingRestack | null>('restack_pending', { path: where }).then(setPendingRestack, () => setPendingRestack(null));
       setLogMode('stack');
       if (base) {
         const recent = [where, ...base.recent.filter((p) => p !== where)].slice(0, RECENT_MAX);
@@ -575,44 +572,27 @@ export default function App() {
     });
   }
 
-  /** After a restack step: done refreshes everything; a conflict whose files were all settled
-   * up front is settled and continued, otherwise it waits in the panel. */
-  async function restackStepped(outcome: RestackOutcome, choices: Record<string, Keep>) {
+  /** After a restack or fold: refresh everything. */
+  function restackDone(outcome: RestackOutcome) {
     setStatus(outcome.status);
     const step = outcome.step;
-    if (step.state === 'done') {
-      setPendingRestack(null);
-      setRestackChoices({});
-      const skipped = step.skipped.length ? t(" · {p0}개는 새 베이스에 이미 있어 뺐습니다", { p0: step.skipped.length }) : '';
-      addToast(t("Restack 완료{p0} · 이제 push할 수 있습니다", { p0: skipped }), 'push');
-      void refreshHistory(outcome.status);
-      return;
-    }
-    const pending = await invoke<PendingRestack | null>('restack_pending', { path: path.trim() }).catch(() => null);
-    setPendingRestack(pending);
-    if (step.files.length > 0 && step.files.every((f) => choices[f] && choices[f] !== 'edited')) {
-      for (const keep of ['mine', 'base'] as Keep[]) {
-        const files = step.files.filter((f) => choices[f] === keep);
-        if (files.length && !(await run<Status>('restack_resolve', { paths: files, keep }, setStatus))) return;
-      }
-      await restackCall('restack_continue', {}, choices);
-    }
+    const skipped = step.skipped.length ? t(" · {p0}개는 새 베이스에 이미 있어 뺐습니다", { p0: step.skipped.length }) : '';
+    addToast(t("Restack 완료{p0} · 이제 push할 수 있습니다", { p0: skipped }), 'push');
+    void refreshHistory(outcome.status);
   }
 
-  /** A restack call that failed: the backend put the branch back when it could, so show
-   * that plainly and read the working copy again. */
-  async function restackCall(command: string, args: Record<string, unknown>, choices: Record<string, Keep>) {
-    const ok = await run<RestackOutcome>(command, args, (o) => void restackStepped(o, choices));
+  /** A restack call that failed (a conflict included): the backend put the branch back when it
+   * could, so show that plainly and read the working copy again. */
+  async function restackCall(command: string, args: Record<string, unknown>) {
+    const ok = await run<RestackOutcome>(command, args, restackDone);
     if (ok) return;
     setError((e) => (/put back as they were/.test(e) ? t("restack 중 오류가 나서 시작 전 상태로 되돌렸습니다. ({p0})", { p0: e.split(';')[0] }) : e));
-    setPendingRestack(await invoke<PendingRestack | null>('restack_pending', { path: path.trim() }).catch(() => null));
     invoke<Done<Status>>('working_status', { path: path.trim(), offline: true }).then((d) => void refreshHistory(d.value), () => {});
   }
 
-  function startRestack(plan: RestackPlan, choices: Record<string, Keep>) {
+  function startRestack(plan: RestackPlan) {
     setRestackReq(null);
-    setRestackChoices(choices);
-    void restackCall('restack_start', { plan }, choices);
+    void restackCall('restack_start', { plan });
   }
 
   async function showWorkingDiff(file: string) {
@@ -828,23 +808,6 @@ export default function App() {
               </button>
             </div>
           )}
-          {pendingRestack && status && (
-            <RestackPanel
-              pending={pendingRestack}
-              status={status}
-              busy={busy}
-              onResolve={(paths, keep) => void run<Status>('restack_resolve', { paths, keep }, setStatus)}
-              onContinue={() => void restackCall('restack_continue', {}, restackChoices)}
-              onAbort={() =>
-                void run<Status>('restack_abort', {}, (s) => {
-                  setPendingRestack(null);
-                  setRestackChoices({});
-                  addToast(t("Restack을 중단하고 원래대로 되돌렸습니다"), 'info');
-                  void refreshHistory(s);
-                })
-              }
-            />
-          )}
           {tab === 'history' && status && (
             <Smartlog
               status={status}
@@ -862,7 +825,6 @@ export default function App() {
               me={auth?.user?.id ?? settings?.identity ?? ''}
               onContext={(e, r) => openMenu(e, 'revision', `r${r.number} ${r.message.split('\n')[0]}`, selectionFor({ revision: r.id, revision_number: r.number }))}
               onRestack={setRestackReq}
-              restacking={!!pendingRestack}
               onFold={setFoldReq}
             />
           )}
@@ -895,7 +857,6 @@ export default function App() {
               onHistory={setHistoryOf}
               nested={nested}
               onOpenNested={openNested}
-              blocked={pendingRestack ? t("restack이 충돌에서 멈춰 있습니다. 위 패널에서 정하고 “계속”을 누르세요.") : ''}
               onResolve={resolve}
               onAbortMerge={abortMerge}
             />
@@ -1128,8 +1089,7 @@ export default function App() {
           onFold={(message) => {
             const { base, group, rest } = foldReq;
             setFoldReq(null);
-            setRestackChoices({});
-            void restackCall('fold_drafts', { fold: { base, group, message, rest, original_head: status.revision } }, {});
+            void restackCall('fold_drafts', { fold: { base, group, message, rest, original_head: status.revision } });
           }}
           onClose={() => setFoldReq(null)}
         />

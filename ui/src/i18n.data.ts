@@ -1,4 +1,8 @@
 export const dictionary = {
+  "· 바이너리라 자동 병합 불가 — 이 순서로는 restack할 수 없습니다": {"ko": "· 바이너리라 자동 병합 불가 — 이 순서로는 restack할 수 없습니다", "en": "\u00b7 binary, cannot be merged automatically \u2014 this order cannot be restacked"},
+  "· 텍스트 — 자동 병합을 시도하고, 충돌하면 restack 전으로 되돌립니다": {"ko": "· 텍스트 — 자동 병합을 시도하고, 충돌하면 restack 전으로 되돌립니다", "en": "\u00b7 text \u2014 merged automatically; a conflict puts everything back as before the restack"},
+  "바이너리 충돌": {"ko": "바이너리 충돌", "en": "Binary conflicts"},
+  "양쪽이 바꾼 바이너리 파일이 있어 restack할 수 없습니다": {"ko": "양쪽이 바꾼 바이너리 파일이 있어 restack할 수 없습니다", "en": "A binary file changed on both sides blocks the restack"},
   "더블클릭하면 이 브랜치로 전환": {"ko": "더블클릭하면 이 브랜치로 전환", "en": "Double-click to switch to this branch"},
   "기록 범위": {"ko": "기록 범위", "en": "History range"},
   "전체 기록": {"ko": "전체 기록", "en": "All history"},

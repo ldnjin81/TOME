@@ -7,12 +7,12 @@
 //! Files with local changes stay; they are reported as kept. (Lore 0.10.0 could not do this, so
 //! TOME used to delete and restore the files itself.)
 //!
-//! The view rules are Lore's own (`lore_revision::filter`), so TOME and Lore agree on every path.
+//! Which changed files the new view leaves out is Lore's answer too: a scan skips paths outside
+//! the view, so a changed file still on disk that the scan after the sync no longer lists is one.
 
+use std::collections::HashSet;
 use std::path::Path;
 
-use lore_revision::filter;
-use lore_revision::util::path::RelativePath;
 use serde::Serialize;
 
 use crate::{Repository, model};
@@ -40,13 +40,10 @@ impl Repository {
         std::fs::write(&next, text).map_err(|e| format!("Writing the view failed: {e}"))?;
         let status = model::status(&self.status()).ok_or("status returned nothing")?;
         let result = self.sync_view(&status.revision, &next.to_string_lossy());
-        // Lore 0.13: rules are asked through a Filter, naming which slots (here the view) decide.
-        let view = filter::load_view(&next).map_err(|e| format!("{e:?}"));
         std::fs::remove_file(&next).ok();
         if !result.ok() {
             return Err(format!("Changing the view failed: {}", result.error));
         }
-        let view = view?;
         // Lore stores the view lower-cased (its paths compare without case); keep the lines as
         // they were written, which Lore reads the same way.
         self.set_view(lines).map_err(|e| format!("Writing .lore/view failed: {e}"))?;
@@ -60,11 +57,12 @@ impl Repository {
                 _ => {}
             }
         }
-        // Changed files the new view leaves out stay on disk with their changes.
+        // Changed files the new view leaves out stay on disk with their changes; the scan under
+        // the new view no longer lists them.
+        let after: HashSet<String> = self.changed_files("status after the view change")?.into_iter().map(|f| f.path).collect();
         change.kept = before
             .iter()
-            .filter(|f| root.join(&f.path).is_file())
-            .filter(|f| RelativePath::new_from_initial_path(&f.path).is_ok_and(|relative| view.excludes(&relative, false, filter::FilterMode::View)))
+            .filter(|f| !f.directory && root.join(&f.path).is_file() && !after.contains(&f.path))
             .map(|f| f.path.clone())
             .collect();
         for list in [&mut change.removed, &mut change.kept, &mut change.restored] {

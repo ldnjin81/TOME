@@ -87,13 +87,12 @@ interface Props {
   /** Opens the restack preview (drag and drop, or the button). */
   onRestack: (request: RestackRequest) => void;
   /** A restack is stopped on a conflict: no new commits or restacks until it is settled. */
-  restacking: boolean;
   /** Fold a draft with the one below it (opens the fold dialog). */
   onFold: (request: FoldRequest) => void;
 }
 
 
-export default function Smartlog({ status, history, stack, graph, branches, selected, mode, busy, onMode, onSelect, onCommit, onSync, onContext, me, onRestack, restacking, onFold }: Props) {
+export default function Smartlog({ status, history, stack, graph, branches, selected, mode, busy, onMode, onSelect, onCommit, onSync, onContext, me, onRestack, onFold }: Props) {
   // The stack is always the working copy's branch; the graph shows every branch.
   const shown = mode;
 
@@ -111,7 +110,7 @@ export default function Smartlog({ status, history, stack, graph, branches, sele
         <span className="muted">{shown === 'stack' ? status.branch_name : t("모든 브랜치")}</span>
       </div>
       {shown === 'stack' ? (
-        <Stack me={me} status={status} history={history} stack={stack} selected={selected} busy={busy} onSelect={onSelect} onCommit={onCommit} onSync={onSync} onAll={() => onMode('all')} onContext={onContext} onRestack={onRestack} restacking={restacking} onFold={onFold} />
+        <Stack me={me} status={status} history={history} stack={stack} selected={selected} busy={busy} onSelect={onSelect} onCommit={onCommit} onSync={onSync} onAll={() => onMode('all')} onContext={onContext} onRestack={onRestack} onFold={onFold} />
       ) : (
         <GraphView me={me} status={status} stack={stack} graph={graph} branches={branches} selected={selected} onSelect={onSelect} onContext={onContext} />
       )}
@@ -155,7 +154,6 @@ function Stack({
   onAll,
   onContext,
   onRestack,
-  restacking,
   onFold,
 }: {
   me: string;
@@ -170,7 +168,6 @@ function Stack({
   onAll: () => void;
   onContext: (e: React.MouseEvent, revision: Revision) => void;
   onRestack: (request: RestackRequest) => void;
-  restacking: boolean;
   onFold: (request: FoldRequest) => void;
 }) {
   const [dragging, setDragging] = useState<string | null>(null);
@@ -188,7 +185,7 @@ function Stack({
   const stackShown = wip || drafts.length > 0;
   const older = base ? Math.max(base.number - 1, 0) : 0;
   // Restack needs the stack as the server sees it, and no uncommitted changes.
-  const canDrag = exact && !busy && !wip && !restacking && drafts.length > 0;
+  const canDrag = exact && !busy && !wip && drafts.length > 0;
   const dragTitle = !exact ? t("서버에 연결되어야 순서를 바꿀 수 있습니다") : wip ? t("미커밋 변경을 먼저 커밋하거나 되돌리세요") : t("끌어서 순서 바꾸기 · 서버 리비전 위로 끌면 restack");
   const head = incoming[0];
 
@@ -240,7 +237,7 @@ function Stack({
                   {t("내 스택을 위로 옮기기 (restack)")}
                 </button>{' '}
                 ·{' '}
-                <button className="link" onClick={onSync} disabled={busy || restacking} title={t("서버 리비전을 받아 병합 리비전을 하나 만듭니다")}>
+                <button className="link" onClick={onSync} disabled={busy} title={t("서버 리비전을 받아 병합 리비전을 하나 만듭니다")}>
                   {t("병합해서 받기 (sync)")}
                 </button>
               </span>
@@ -262,13 +259,9 @@ function Stack({
           <span className="wip-card">
             <span>{t("미커밋 변경 {p0}개", { p0: changed.length })}</span>
             <span className="muted">{t("스테이징 {p0}", { p0: changed.filter((f) => f.staged).length })}</span>
-            {restacking ? (
-              <span className="muted small">{t("restack 충돌을 정하는 중 · 위 패널에서 계속하세요")}</span>
-            ) : (
-              <button className="primary small" onClick={onCommit}>
-                {t("새 커밋")}
-              </button>
-            )}
+            <button className="primary small" onClick={onCommit}>
+              {t("새 커밋")}
+            </button>
           </span>
         </li>
       )}

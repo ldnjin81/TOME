@@ -79,10 +79,22 @@ pub fn remote(path: &str, url: &str) -> Result<String, String> {
     if !url.trim().is_empty() {
         return Ok(url.trim().to_string());
     }
-    lore_revision::repository::load_repository_config(path)
-        .map_err(|_| "Repository not found".to_string())?
-        .remote_url
-        .filter(|u| !u.is_empty())
+    let globals = LoreGlobalArgs {
+        repository_path: LoreString::from_bytes(path.as_bytes()),
+        working_directory: LoreString::from_bytes(path.as_bytes()),
+        offline: 1,
+        ..Default::default()
+    };
+    let args = lore::repository::LoreRepositoryConfigGetArgs { key: LoreString::from_bytes(b"remote_url") };
+    let result = crate::call(interface::lore_repository_config_get_async, &globals, &args);
+    if !result.ok() {
+        return Err("Repository not found".to_string());
+    }
+    result
+        .data("repositoryConfigGet")
+        .filter_map(|d| d["value"].as_str())
+        .find(|u| !u.is_empty())
+        .map(str::to_string)
         .ok_or_else(|| "No remote configured".to_string())
 }
 

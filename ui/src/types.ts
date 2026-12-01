@@ -342,18 +342,10 @@ export interface RestackPreview {
   base_changes: string[];
 }
 
-export type RestackStep = { state: 'done'; head: string; skipped: string[] } | { state: 'conflict'; index: number; files: string[] };
+export type RestackStep = { state: 'done'; head: string; skipped: string[] };
 
 export interface RestackOutcome {
   step: RestackStep;
   status: Status;
 }
 
-export interface PendingRestack {
-  plan: RestackPlan;
-  index: number;
-  files: string[];
-}
-
-/** Which side a conflicted file of a restack keeps. */
-export type Keep = 'mine' | 'base' | 'edited';

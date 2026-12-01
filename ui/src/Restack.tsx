@@ -2,12 +2,10 @@ import { t, tn } from './i18n';
 import { useEffect, useRef, useState } from 'react';
 import { explainError } from './errors';
 import { invoke } from '@tauri-apps/api/core';
-import type { Keep, PendingRestack, Pick, RestackPlan, RestackPreview, Status } from './types';
+import type { Pick, RestackPlan, RestackPreview } from './types';
 import type { RestackRequest } from './Smartlog';
 import type { FoldRequest } from './stackLogic';
 import { movePick } from './restackLogic';
-
-const KEEP_LABEL: Record<Keep, string> = { mine: '내 변경 유지', base: '베이스 버전 사용', edited: '직접 고침' };
 
 interface DialogProps {
   path: string;
@@ -17,19 +15,19 @@ interface DialogProps {
   oldOrder: string[];
   originalHead: string;
   busy: boolean;
-  /** Runs the plan; `choices` settle binary conflicts on these paths without asking again. */
-  onRun: (plan: RestackPlan, choices: Record<string, Keep>) => void;
+  onRun: (plan: RestackPlan) => void;
   onClose: () => void;
 }
 
 /** What a restack will do before anything changes: the order (editable), and for each revision
- * the files that may conflict and others' locks. Binary files can be settled up front. */
+ * the files that may conflict and others' locks. Settling a conflicted pick is not offered (Lore's
+ * C interface has no cherry-pick resolve), so a binary file both sides changed blocks the run, and
+ * a text conflict that automatic merging cannot settle puts everything back. */
 export function RestackDialog({ path, request, oldBase, oldOrder, originalHead, busy, onRun, onClose }: DialogProps) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [picks, setPicks] = useState<Pick[]>(request.picks);
   const [preview, setPreview] = useState<RestackPreview | null>(null);
   const [error, setError] = useState('');
-  const [choices, setChoices] = useState<Record<string, Keep>>({});
   const plan: RestackPlan = { onto: request.onto, picks, original_head: originalHead };
   const reordering = request.onto === oldBase;
 
@@ -93,21 +91,11 @@ export function RestackDialog({ path, request, oldBase, oldOrder, originalHead, 
                 {info?.risks.map((r) =>
                   r.binary ? (
                     <span key={r.path} className="rs-note bin">
-                      <span className="mono">{r.path}</span> {t("· 바이너리라 자동 병합 불가 — 충돌하면:")}
-                      <span className="rs-choice" role="radiogroup" aria-label={t("{p0} 충돌 시", { p0: r.path })}>
-                        {(['mine', 'base'] as Keep[]).map((k) => (
-                          <button key={k} role="radio" aria-checked={choices[r.path] === k} className={choices[r.path] === k ? 'chip active' : 'chip'} onClick={() => setChoices((c) => ({ ...c, [r.path]: k }))}>
-                            {t(KEEP_LABEL[k])}
-                          </button>
-                        ))}
-                        <button role="radio" aria-checked={!choices[r.path]} className={!choices[r.path] ? 'chip active' : 'chip'} onClick={() => setChoices((c) => Object.fromEntries(Object.entries(c).filter(([path]) => path !== r.path)))}>
-                          {t("그때 묻기")}
-                        </button>
-                      </span>
+                      <span className="mono">{r.path}</span> {t("· 바이너리라 자동 병합 불가 — 이 순서로는 restack할 수 없습니다")}
                     </span>
                   ) : (
                     <span key={r.path} className="rs-note text">
-                      <span className="mono">{r.path}</span> {t("· 텍스트 — 자동 병합을 시도합니다")}
+                      <span className="mono">{r.path}</span> {t("· 텍스트 — 자동 병합을 시도하고, 충돌하면 restack 전으로 되돌립니다")}
                     </span>
                   ),
                 )}
@@ -132,7 +120,7 @@ export function RestackDialog({ path, request, oldBase, oldOrder, originalHead, 
           <strong>{preview ? textOnly : '…'}</strong> {t("자동 적용 예상")}
         </span>
         <span className="rs-tile bin">
-          <strong>{preview ? binary.length : '…'}</strong> {t("바이너리 충돌 가능")}
+          <strong>{preview ? binary.length : '…'}</strong> {t("바이너리 충돌")}
         </span>
         <span className={locked ? 'rs-tile lock' : 'rs-tile'}>
           <strong>{preview ? locked : '…'}</strong> {t("다른 사람 잠금")}
@@ -142,66 +130,11 @@ export function RestackDialog({ path, request, oldBase, oldOrder, originalHead, 
         <button type="button" className="ghost" onClick={() => dialog.current?.close()}>
           {t("취소")}
         </button>
-        <button type="button" className="primary" disabled={busy || !preview || unchanged} onClick={() => onRun(plan, choices)} title={unchanged ? t("순서가 그대로입니다") : undefined}>
+        <button type="button" className="primary" disabled={busy || !preview || unchanged || binary.length > 0} onClick={() => onRun(plan)} title={unchanged ? t("순서가 그대로입니다") : binary.length ? t("양쪽이 바꾼 바이너리 파일이 있어 restack할 수 없습니다") : undefined}>
           {t("Restack 실행")}
         </button>
       </div>
     </dialog>
-  );
-}
-
-interface PanelProps {
-  pending: PendingRestack;
-  status: Status;
-  busy: boolean;
-  onResolve: (paths: string[], keep: Keep) => void;
-  onContinue: () => void;
-  onAbort: () => void;
-}
-
-/** A restack stopped on a conflict: settle each file, then continue, or put everything back. */
-export function RestackPanel({ pending, status, busy, onResolve, onContinue, onAbort }: PanelProps) {
-  const pick = pending.plan.picks[pending.index];
-  const files = pending.files.map((path) => ({ path, file: status.files.find((f) => f.path === path) }));
-  const open = files.filter((f) => f.file?.unresolved ?? true).length;
-  return (
-    <section className="conflicts restack-panel" aria-label={t("restack 충돌")}>
-      <h3>
-        {tn("Restack 중 · {p0}/{p1} {p2} 적용에서 충돌", { p0: pending.index + 1, p1: pending.plan.picks.length, p2: <span className="rs-pick">“{pick?.message.split('\n')[0]}”</span> })}
-        <span className="tag conflict-tag">{t("미해결")} {open}</span>
-      </h3>
-      <p className="muted small">{t("내 변경과 새 베이스가 같은 파일을 바꿨습니다. 파일마다 남길 쪽을 정한 뒤 계속하세요. 텍스트 파일은 작업본에서 직접 고친 뒤 “직접 고침”을 누를 수도 있습니다.")}</p>
-      {files.map(({ path, file }) => (
-        <div key={path} className="conflict-row">
-          <span className="file-path mono" title={path}>
-            {path}
-          </span>
-          {file && !file.unresolved ? (
-            <span className="muted small">{file.resolution === 'theirs' ? t(KEEP_LABEL.mine) : file.resolution === 'mine' ? t(KEEP_LABEL.base) : t("정함")}</span>
-          ) : (
-            <span className="conflict-actions">
-              <button className="ghost small-btn" disabled={busy} onClick={() => onResolve([path], 'mine')}>
-                {t(KEEP_LABEL.mine)}
-              </button>
-              <button className="ghost small-btn" disabled={busy} onClick={() => onResolve([path], 'base')}>
-                {t(KEEP_LABEL.base)}
-              </button>
-              <button className="ghost small-btn" disabled={busy} onClick={() => onResolve([path], 'edited')} title={t("작업본에서 고친 내용을 그대로 씁니다")}>
-                {t(KEEP_LABEL.edited)}
-              </button>
-            </span>
-          )}
-        </div>
-      ))}
-      <div className="dialog-buttons">
-        <button className="ghost" disabled={busy} onClick={onAbort} title={t("restack 전으로 브랜치와 파일을 되돌립니다")}>
-          {t("중단하고 되돌리기")}
-        </button>
-        <button className="primary" disabled={busy || open > 0} onClick={onContinue}>
-          {t("계속")}
-        </button>
-      </div>
-    </section>
   );
 }
 

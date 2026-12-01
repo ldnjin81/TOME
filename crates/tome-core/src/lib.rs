@@ -586,7 +586,7 @@ impl Repository {
     }
 
     /// Applies `revision`'s changes on top of the current revision and commits them with
-    /// `message` when nothing conflicts; on a conflict the pick stays open (resolve or abort).
+    /// `message` when nothing conflicts; on a conflict the pick stays open (see `restack::abort`).
     pub fn cherry_pick(&self, revision: &str, message: &str) -> CallResult {
         let args = lore::revision::LoreRevisionCherryPickArgs {
             revision: LoreString::from_bytes(revision.as_bytes()),
@@ -594,22 +594,7 @@ impl Repository {
             no_commit: 0,
             inherit_metadata: interface::LoreArray::default(),
         };
-        call(restack::cherry_pick_async, &self.globals(), &args)
-    }
-
-    /// Settles conflicted files of the cherry-pick in progress.
-    pub fn cherry_pick_resolve(&self, paths: &[String], how: Resolution) -> CallResult {
-        let paths = strings(paths);
-        match how {
-            Resolution::Mine => call(restack::cherry_pick_resolve_mine_async, &self.globals(), &lore::revision::LoreRevisionCherryPickResolveMineArgs { paths }),
-            Resolution::Theirs => call(restack::cherry_pick_resolve_theirs_async, &self.globals(), &lore::revision::LoreRevisionCherryPickResolveTheirsArgs { paths }),
-            Resolution::Edited => call(restack::cherry_pick_resolve_async, &self.globals(), &lore::revision::LoreRevisionCherryPickResolveArgs { paths }),
-        }
-    }
-
-    /// Gives up the cherry-pick in progress.
-    pub fn cherry_pick_abort(&self) -> CallResult {
-        call(restack::cherry_pick_abort_async, &self.globals(), &lore::revision::LoreRevisionCherryPickAbortArgs {})
+        call(interface::lore_revision_cherry_pick_async, &self.globals(), &args)
     }
 
     /// Writes `paths` as they are in `revision` into the working copy (a path that does not

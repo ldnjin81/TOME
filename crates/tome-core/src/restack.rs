@@ -1,69 +1,17 @@
 //! Restack: move my unpushed revisions (the stack) onto another base, or reorder them, by
 //! resetting the branch to the base and cherry-picking each revision again in order.
 //!
-//! Lore's C interface has the pick itself (`lore_revision_cherry_pick_async`, since 0.10.1) but,
-//! as of 0.11, not its abort and resolve calls, which only the library has
-//! (`lore::revision::cherry_pick_*`). So [`cherry_pick_async`] and friends start the library
-//! calls the way the C interface functions do, and [`crate::call`] takes them like any other.
-
-use lore::interface::{LoreEventCallbackConfig, LoreGlobalArgs};
-use lore::revision::{
-    LoreRevisionCherryPickAbortArgs, LoreRevisionCherryPickArgs, LoreRevisionCherryPickResolveArgs, LoreRevisionCherryPickResolveMineArgs,
-    LoreRevisionCherryPickResolveTheirsArgs,
-};
-use lore_revision::event::{LoreCompleteEventData, LoreEndEventData, LoreEvent};
-
-/// Starts a library call on Lore's runtime with the events going to `config`, like the C
-/// interface's `run_asynchronously` (which is private to Lore).
-fn spawn<A, F, Fut>(globals: &LoreGlobalArgs, args: &A, config: LoreEventCallbackConfig, handler: F)
-where
-    A: Clone + Send + 'static,
-    F: FnOnce(LoreGlobalArgs, A, lore::interface::LoreEventCallback) -> Fut,
-    Fut: Future<Output = i32> + Send + 'static,
-{
-    lore::size_threads_for_relaying();
-    let callback = lore_revision::event::convert_event_callback(config);
-    let mut globals = globals.clone();
-    if let Err(error) = globals.validate() {
-        if let Some(callback) = callback {
-            let mut detail = lore_revision::event::LoreErrorDetail::default();
-            detail.error_code = -1;
-            detail.message = lore::interface::LoreString::from_bytes(format!("invalid arguments: {error}").as_bytes());
-            callback(&LoreEvent::Complete(LoreCompleteEventData { status: -1, error: detail }));
-            callback(&LoreEvent::End(LoreEndEventData::default()));
-        }
-        return;
-    }
-    let call = handler(globals, args.clone(), callback);
-    drop(lore::runtime().spawn(call));
-}
-
-pub extern "C" fn cherry_pick_async(globals: &LoreGlobalArgs, args: &LoreRevisionCherryPickArgs, config: LoreEventCallbackConfig) {
-    spawn(globals, args, config, lore::revision::cherry_pick);
-}
-
-pub extern "C" fn cherry_pick_abort_async(globals: &LoreGlobalArgs, args: &LoreRevisionCherryPickAbortArgs, config: LoreEventCallbackConfig) {
-    spawn(globals, args, config, lore::revision::cherry_pick_abort);
-}
-
-pub extern "C" fn cherry_pick_resolve_async(globals: &LoreGlobalArgs, args: &LoreRevisionCherryPickResolveArgs, config: LoreEventCallbackConfig) {
-    spawn(globals, args, config, lore::revision::cherry_pick_resolve);
-}
-
-pub extern "C" fn cherry_pick_resolve_mine_async(globals: &LoreGlobalArgs, args: &LoreRevisionCherryPickResolveMineArgs, config: LoreEventCallbackConfig) {
-    spawn(globals, args, config, lore::revision::cherry_pick_resolve_mine);
-}
-
-pub extern "C" fn cherry_pick_resolve_theirs_async(globals: &LoreGlobalArgs, args: &LoreRevisionCherryPickResolveTheirsArgs, config: LoreEventCallbackConfig) {
-    spawn(globals, args, config, lore::revision::cherry_pick_resolve_theirs);
-}
+//! The pick is Lore's C interface `lore_revision_cherry_pick_async`. Settling or aborting a
+//! conflicted pick is not in the C interface (as of 0.14 only the library has it), so TOME does
+//! not offer it: the dialog refuses a plan whose picks may conflict ([`PickPreview::risks`]), and
+//! a pick that conflicts anyway ends the restack with the branch and files put back.
 
 use std::collections::{HashMap, HashSet};
 
 use serde::{Deserialize, Serialize};
 
 use crate::model::{self, Revision};
-use crate::{CallResult, Repository, Resolution};
+use crate::{CallResult, Repository};
 
 /// How many revisions are read back when looking for where my stack leaves the server's history.
 const DEPTH: u32 = 200;
@@ -163,8 +111,6 @@ pub enum Step {
         /// revisions, so they were left out.
         skipped: Vec<String>,
     },
-    /// The pick at `index` stopped on these conflicting files; settle them, then continue.
-    Conflict { index: usize, files: Vec<String> },
 }
 
 fn changed_files(repository: &Repository, revision: &str) -> Result<Vec<String>, String> {
@@ -261,13 +207,13 @@ fn apply(repository: &Repository, plan: &Plan, from: usize, reset: bool) -> Resu
         ok(repository.sync_to(&plan.onto, false), "syncing to the new base")?;
     }
     let mut skipped = Vec::new();
-    for (index, pick) in plan.picks.iter().enumerate().skip(from) {
+    for pick in plan.picks.iter().skip(from) {
         let before = head(repository)?;
         let result = ok(repository.cherry_pick(&pick.id, &pick.message), &format!("applying \"{}\"", pick.message))?;
         let conflicted = result.data("cherryPickStartEnd").any(|d| d["hasConflicts"].as_u64().unwrap_or(0) != 0);
         if conflicted {
-            let files = result.data("cherryPickConflictFile").filter_map(|d| d["path"].as_str().map(str::to_string)).collect();
-            return Ok(Step::Conflict { index, files });
+            let files: Vec<String> = result.data("cherryPickConflictFile").filter_map(|d| d["path"].as_str().map(str::to_string)).collect();
+            return Err(format!("\"{}\" conflicts on {} (restack cannot settle conflicts yet)", pick.message, files.join(", ")));
         }
         if drop_if_empty(repository, &before)? {
             skipped.push(pick.id.clone());
@@ -293,50 +239,21 @@ fn drop_if_empty(repository: &Repository, before: &str) -> Result<bool, String> 
     Ok(true)
 }
 
-/// The side to keep for a conflicted file of a pick. In a cherry-pick Lore's "mine" is the
-/// revision being built on (the new base) and "theirs" the picked revision, so keeping my
-/// change is Lore's theirs.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum Keep {
-    /// My revision's version of the file.
-    Mine,
-    /// The new base's version.
-    Base,
-    /// Edited by hand in the working copy.
-    Edited,
-}
-
-pub fn resolve(repository: &Repository, paths: &[String], keep: Keep) -> Result<(), String> {
-    let how = match keep {
-        Keep::Mine => Resolution::Theirs,
-        Keep::Base => Resolution::Mine,
-        Keep::Edited => Resolution::Edited,
-    };
-    ok(repository.cherry_pick_resolve(paths, how), "settling the conflict").map(|_| ())
-}
-
-/// Commits the settled pick at `index` and applies the rest of the plan.
-pub fn continue_after(repository: &Repository, plan: &Plan, index: usize) -> Result<Step, String> {
-    let status = model::status(&ok(repository.scan_status(), "status")?).ok_or("status returned nothing")?;
-    let open: Vec<&str> = status.files.iter().filter(|f| f.unresolved).map(|f| f.path.as_str()).collect();
-    if !open.is_empty() {
-        return Err(format!("conflicts not settled yet: {}", open.join(", ")));
-    }
-    let pick = plan.picks.get(index).ok_or("no such pick")?;
-    // Committed by hand already (or settled to nothing): there is nothing left to commit.
-    if status.files.iter().any(|f| !f.directory) {
-        let before = head(repository)?;
-        ok(repository.commit(&pick.message), &format!("committing \"{}\"", pick.message))?;
-        drop_if_empty(repository, &before)?;
-    }
-    run(repository, plan, index + 1)
-}
-
-/// Gives up: drops a pick in progress and puts the branch and working copy back as they were.
+/// Gives up: puts the branch and working copy back as they were. A conflicted pick in progress
+/// is dropped with public calls only (the C interface has no cherry-pick abort): its staged files
+/// are unstaged, since Lore refuses to reset a branch over a staged state, and its file changes
+/// reset, since it refuses one over local modifications.
 pub fn abort(repository: &Repository, plan: &Plan) -> Result<(), String> {
-    // Fails harmlessly when no pick is in progress.
-    let _ = repository.cherry_pick_abort();
+    let status = model::status(&ok(repository.scan_status(), "status")?).ok_or("status returned nothing")?;
+    let staged: Vec<String> = status.files.iter().filter(|f| f.staged || f.unresolved).map(|f| f.path.clone()).collect();
+    if !staged.is_empty() {
+        ok(repository.unstage(&staged), "unstaging the pick")?;
+    }
+    // The pick's file changes (conflict markers included) go back to the revision it started on.
+    let changed: Vec<String> = status.files.iter().filter(|f| !f.directory).map(|f| f.path.clone()).collect();
+    if !changed.is_empty() {
+        ok(repository.reset_files_to(&changed, &status.revision), "dropping the pick's file changes")?;
+    }
     ok(repository.branch_reset(&plan.original_head), "resetting the branch back")?;
     ok(repository.sync_to(&plan.original_head, true), "syncing back")?;
     Ok(())
