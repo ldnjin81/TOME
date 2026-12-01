@@ -86,6 +86,13 @@ def main():
         "follow the list. Lore is by Epic Games, Inc. (MIT). Packages under MPL-2.0 are used",
         "unmodified; their source is at the address given.",
         "",
+        "## Copied code",
+        "",
+        "- **Epic Design System icons** (`ui/src/icons/eds.tsx`): SVG paths from `@epicgames/eds-react` 3.13.0,",
+        "  https://github.com/EpicGames/Epic-Design-System. Copyright (c) 2026 Epic Games, Inc., MIT License.",
+        "  The MIT License grants no trademark rights; Lore is a trademark of Epic Games, Inc., and the Lore",
+        "  mark is used only to mark Lore revisions in this Lore client.",
+        "",
     ]
     for title, items in groups:
         lines += [f"## {title}", "", "| Package | Version | License | Source |", "|---|---|---|---|"]

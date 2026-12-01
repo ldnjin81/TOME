@@ -1,4 +1,5 @@
 import { t, getLocale } from './i18n';
+import { RevisionGlyph } from './Glyph';
 import { useState } from 'react';
 import type { Branch, Graph, GraphRow, Pick, Revision, Segment, StackInfo, Status } from './types';
 import { foldWithBelow, reorderPicks, type FoldRequest } from './stackLogic';
@@ -404,7 +405,7 @@ function RowGraph({ row, width, color, draft }: { row: GraphRow; width: number; 
           </g>
         ),
       )}
-      {draft ? <circle cx={x} cy={MID} r="5" fill="var(--surface)" stroke={own} strokeWidth="2.5" /> : <circle cx={x} cy={MID} r="5" fill={own} />}
+      <RevisionGlyph x={x} y={MID} r={7} color={own} draft={draft} merge={row.revision.parents.length > 1} />
     </svg>
   );
 }

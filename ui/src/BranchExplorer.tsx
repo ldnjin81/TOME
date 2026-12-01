@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { RevisionGlyph } from './Glyph';
 import { invoke } from '@tauri-apps/api/core';
 import { t, getLocale } from './i18n';
 import { branchColor, isDraft } from './Smartlog';
@@ -181,7 +182,7 @@ export default function BranchExplorer({ path, offline, status, stack, selected,
             return <g key={r.id} data-revision={r.id} role="button" tabIndex={selected===r.id || (!data.nodes.some((n) => n.revision.id===selected && positions.has(n.lane)) && n===data.nodes.find((n) => positions.has(n.lane))) ? 0 : -1} aria-label={label} aria-pressed={selected===r.id} className={`explorer-node${draft ? ' draft' : ''}${selected===r.id ? ' active' : ''}`} transform={`translate(${n.x*zoom} ${y(n)})`} style={{ color: color(n.lane) }} onClick={() => reveal(n)} onFocus={() => onSelect(r.id)} onMouseEnter={(e) => setTip({node:n,x:e.clientX,y:e.clientY})} onMouseLeave={() => setTip(null)} onKeyDown={(e) => {
               if (e.key==='Enter' || e.key===' ') { e.preventDefault(); reveal(n); }
               if (['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)) { e.preventDefault(); const next=adjacentNode(data.nodes,visible,r.id,e.key); if (next) reveal(next,true); }
-            }}><title>{label}</title><circle r={13} fill="transparent" stroke="none" /><circle r={selected===r.id ? 9 : 6} fill={draft ? 'var(--surface)' : 'currentColor'} stroke="currentColor" strokeWidth={2} strokeDasharray={draft ? '3 2' : undefined} />{r.parents.length>1 && <circle r={3} fill="var(--surface)" />}</g>;
+            }}><title>{label}</title><circle r={13} fill="transparent" stroke="none" /><RevisionGlyph r={selected===r.id ? 11 : 8} color="currentColor" draft={draft} merge={r.parents.length>1} backdrop="var(--surface)" /></g>;
           })}
 
         </svg>
