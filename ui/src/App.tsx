@@ -658,7 +658,7 @@ export default function App() {
   return (
     <div className="app">
       <header className="toolbar">
-        <span className="brand">TOME</span>
+        <span className="brand">TOME <span className="brand-sub">for Lore</span></span>
         <form
           className="open-form"
           onSubmit={(e) => {

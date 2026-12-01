@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "TOME VCS",
+  "productName": "TOME for Lore",
   "version": "0.6.0",
   "identifier": "dev.ldnjin.tome",
   "build": {
@@ -18,7 +18,7 @@
   "app": {
     "windows": [
       {
-        "title": "TOME",
+        "title": "TOME for Lore",
         "width": 1280,
         "height": 800,
         "resizable": true,
@@ -48,7 +48,7 @@
     "copyright": "Copyright (c) 2026 ldnjin81. MIT License.",
     "category": "DeveloperTool",
     "shortDescription": "A desktop client for the Lore version control system",
-    "longDescription": "TOME (Track, Own, Merge, Explore) is a community desktop client for Lore, the version control system by Epic Games: a Smartlog of your stack, branches and merges, locks, artist mode with Unreal asset thumbnails, and restack by drag and drop. Not made or endorsed by Epic Games.",
+    "longDescription": "TOME for Lore (Track, Own, Merge, Explore) is a community desktop client for Lore, the version control system by Epic Games: a Smartlog of your stack, branches and merges, locks, artist mode with Unreal asset thumbnails, and restack by drag and drop. Not made or endorsed by Epic Games.",
     "licenseFile": "../LICENSE",
     "resources": {
       "../LICENSE": "LICENSE",
