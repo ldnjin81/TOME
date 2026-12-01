@@ -17,14 +17,21 @@ fn main() {
         println!("cargo:rustc-link-arg-bins=-Wl,-rpath,@executable_path");
         println!("cargo:rustc-link-arg-bins=-Wl,-rpath,@executable_path/../Frameworks");
     }
-    if target.contains("windows") && target.contains("msvc") {
-        let manifest = std::path::Path::new(&std::env::var("CARGO_MANIFEST_DIR").unwrap()).join("windows").join("test.manifest");
+    // Tauri embeds its app manifest in the app only; the unit tests need it too (see the file).
+    let windows = target.contains("windows") && target.contains("msvc");
+    if windows {
+        let manifest = std::path::Path::new(&std::env::var("CARGO_MANIFEST_DIR").unwrap()).join("windows").join("app.manifest");
         println!("cargo:rerun-if-changed={}", manifest.display());
-        println!("cargo:rustc-link-arg-tests=/MANIFEST:EMBED");
-        println!("cargo:rustc-link-arg-tests=/MANIFESTINPUT:{}", manifest.display());
+        println!("cargo:rustc-link-arg=/MANIFEST:EMBED");
+        println!("cargo:rustc-link-arg=/MANIFESTINPUT:{}", manifest.display());
     }
     if target.contains("linux") {
         println!("cargo:rustc-link-arg-bins=-Wl,-rpath,$ORIGIN");
     }
-    tauri_build::build()
+    let attributes = if windows {
+        tauri_build::Attributes::new().windows_attributes(tauri_build::WindowsAttributes::new_without_app_manifest())
+    } else {
+        tauri_build::Attributes::new()
+    };
+    tauri_build::try_build(attributes).expect("tauri build script")
 }

@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<!-- Embedded in the app's unit-test executables (build.rs): without Common Controls v6 the
-     WebView/dialog code they link fails to load with STATUS_ENTRYPOINT_NOT_FOUND. -->
+<!-- Tauri's default app manifest, embedded by build.rs in every executable the package links
+     (the app and its unit tests): without Common Controls v6 the tests fail to load with
+     STATUS_ENTRYPOINT_NOT_FOUND. -->
 <assembly xmlns="urn:schemas-microsoft-com:asm.v1" manifestVersion="1.0">
   <dependency>
     <dependentAssembly>
