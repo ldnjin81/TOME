@@ -40,6 +40,11 @@ jobs:
           echo "version=${version}" >> "$GITHUB_OUTPUT"
       - name: Lore C library
         run: python scripts/fetch-liblore.py
+      - name: UI
+        working-directory: ui
+        run: |
+          npm ci
+          npm test
       - name: Third-party notices are current
         shell: bash
         run: |
@@ -51,11 +56,6 @@ jobs:
           if read(sys.argv[1]) != read("THIRD-PARTY-NOTICES.md"):
               sys.exit("THIRD-PARTY-NOTICES.md is out of date: run scripts/third_party_notices.py")
           PY
-      - name: UI
-        working-directory: ui
-        run: |
-          npm ci
-          npm test
       - name: Installer and portable zip
         run: powershell -ExecutionPolicy Bypass -File scripts\package-windows.ps1
       - name: Collect
