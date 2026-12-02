@@ -2,6 +2,18 @@
 
 공식 [Tauri updater](https://v2.tauri.app/plugin/updater/)를 사용한다. 앱의 공개키로 설치 파일 서명을 검증한다. `createUpdaterArtifacts`를 켜지 않으므로 일반 빌드는 비밀키 없이 가능하다. 버전 변경·공개 릴리스·업로드는 사용자 승인 후 Claude가 별도로 수행한다.
 
+
+## 설치 파일 빌드 (GitHub Actions)
+
+설치 파일과 포터블 zip은 `.github/workflows/release.yml`이 GitHub의 Windows 러너에서 만든다. 코드 서명 서비스(SignPath 등)는 공개 소스에서 CI로 빌드한 파일만 서명하기 때문이다.
+
+- Actions 탭에서 `Release`를 직접 실행하면 결과가 워크플로 아티팩트(`TOME_<버전>_windows`)로만 남는다.
+- `v<버전>` 태그를 올리면 같은 파일이 그 태그의 **초안(draft) 릴리스**에 붙는다. 초안은 공개되지 않는다. 태그는 `tauri.conf.json` 버전과 같아야 한다.
+- 워크플로는 `THIRD-PARTY-NOTICES.md`가 최신인지도 확인한다.
+- 업데이트 서명(`.sig`)과 `latest.json`은 위 스크립트로 맥에서 만든다. CI가 만든 설치 파일을 받아 서명한 뒤 초안에 올리고, 사용자 확인 후 공개한다.
+
+## 업데이트 서명
+
 ```bash
 TAURI_SIGNING_PRIVATE_KEY_PASSWORD="$(security find-generic-password -s tome-updater-key -a signing -w)" \
   scripts/release-updater.sh 0.4.0 /path/to/TOME_0.4.0_x64-setup.exe /path/to/notes.txt

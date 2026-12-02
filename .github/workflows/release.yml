@@ -1,0 +1,92 @@
+name: Release
+
+# Builds the Windows installer and portable zip on GitHub's runners, so every release binary
+# comes from this public source (code signing services such as SignPath require that).
+#   - Run by hand (Actions > Release > Run workflow): the files are kept as a workflow artifact.
+#   - Push a tag vX.Y.Z: the same files also go to a draft release for that tag. A draft is not
+#     public; publish it on GitHub after checking it. The updater signature and latest.json
+#     are still made locally (scripts/release-updater.sh), since the updater key stays off CI.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - name: Version
+        id: version
+        shell: bash
+        run: |
+          version=$(python -c "import json; print(json.load(open('src-tauri/tauri.conf.json'))['version'])")
+          if [ "${GITHUB_REF_TYPE}" = tag ] && [ "${GITHUB_REF_NAME}" != "v${version}" ]; then
+            echo "::error::Tag ${GITHUB_REF_NAME} does not match version ${version} in src-tauri/tauri.conf.json"
+            exit 1
+          fi
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+      - name: Lore C library
+        run: python scripts/fetch-liblore.py
+      - name: Third-party notices are current
+        shell: bash
+        run: |
+          cargo fetch --target x86_64-pc-windows-msvc
+          python scripts/third_party_notices.py "$RUNNER_TEMP/notices.md"
+          python - "$RUNNER_TEMP/notices.md" <<'PY'
+          import pathlib, sys
+          read = lambda p: pathlib.Path(p).read_text(encoding="utf-8").replace("\r\n", "\n")
+          if read(sys.argv[1]) != read("THIRD-PARTY-NOTICES.md"):
+              sys.exit("THIRD-PARTY-NOTICES.md is out of date: run scripts/third_party_notices.py")
+          PY
+      - name: UI
+        working-directory: ui
+        run: |
+          npm ci
+          npm test
+      - name: Installer and portable zip
+        run: powershell -ExecutionPolicy Bypass -File scripts\package-windows.ps1
+      - name: Collect
+        shell: bash
+        run: |
+          v=${{ steps.version.outputs.version }}
+          mkdir dist
+          cp "target/release/bundle/nsis/TOME_${v}_x64-setup.exe" "target/release/bundle/portable/TOME_${v}_x64_portable.zip" dist/
+          (cd dist && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt)
+      - uses: actions/upload-artifact@v7
+        id: upload
+        with:
+          name: TOME_${{ steps.version.outputs.version }}_windows
+          path: dist/
+          if-no-files-found: error
+
+  draft-release:
+    if: github.ref_type == 'tag'
+    needs: windows
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: TOME_${{ needs.windows.outputs.version }}_windows
+          path: dist
+      - name: Draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --draft \
+            --title "TOME ${{ needs.windows.outputs.version }}" \
+            --notes "Built by GitHub Actions run ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}."
