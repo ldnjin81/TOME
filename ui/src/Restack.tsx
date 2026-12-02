@@ -1,4 +1,4 @@
-import { t, tn } from './i18n';
+import { t } from './i18n';
 import { useEffect, useRef, useState } from 'react';
 import { explainError } from './errors';
 import { invoke } from '@tauri-apps/api/core';
