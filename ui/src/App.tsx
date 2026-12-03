@@ -1,5 +1,6 @@
 import { t, setLanguage, useLanguage, getLocale } from './i18n';
 import Rail from './Rail';
+import Compose from './Compose';
 import { BranchMenu, RepoMenu } from './HeadMenus';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { invoke } from '@tauri-apps/api/core';
@@ -12,7 +13,7 @@ import LockBoard from './LockBoard';
 import SetupDialog from './SetupDialog';
 import BranchExplorer from './BranchExplorer';
 import type { ExplorerLayout } from './branchExplorerLogic';
-import Smartlog, { isDraft, type RestackRequest } from './Smartlog';
+import Smartlog, { Avatar, isDraft, type RestackRequest } from './Smartlog';
 import { FoldDialog, RestackDialog } from './Restack';
 import type { FoldRequest } from './stackLogic';
 import { explainError, needsLogin } from './errors';
@@ -44,6 +45,16 @@ function formatTime(ms: number) {
   if (!ms) return '';
   const date = new Date(ms);
   return date.toLocaleString(getLocale(), { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
+}
+
+/** A tone for a file's kind, from its extension (the small badge in the details' file list). */
+function fileKind(path: string) {
+  const ext = path.split('.').pop()?.toLowerCase() ?? '';
+  if (['uasset', 'umap'].includes(ext)) return 'unreal';
+  if (['png', 'jpg', 'jpeg', 'tga', 'psd', 'webp', 'exr'].includes(ext)) return 'image';
+  if (['wav', 'mp3', 'ogg', 'flac'].includes(ext)) return 'sound';
+  if (['fbx', 'obj', 'glb', 'gltf', 'blend'].includes(ext)) return 'mesh';
+  return 'code';
 }
 
 export default function App() {
@@ -782,22 +793,22 @@ export default function App() {
             )
           ) : revision ? (
             <>
-              <p className={isDraft(revision, status, stackInfo) ? 'state draft' : 'state'}>{isDraft(revision, status, stackInfo) ? t("draft · 미푸시") : 'public'}</p>
-              <h2>r{revision.number}</h2>
-              <p className="message-full">{revision.message}</p>
-              <dl>
-                <dt>{t("작성")}</dt>
-                <dd>{revision.author}</dd>
-                <dt>{t("시각")}</dt>
-                <dd>{formatTime(revision.timestamp)}</dd>
-                <dt>{t("리비전")}</dt>
-                <dd className="mono">{shortHash(revision.id)}</dd>
-                <dt>{t("부모")}</dt>
-                <dd className="mono">{revision.parents.map(shortHash).join(' · ') || t("없음")}</dd>
-              </dl>
+              <header className="detail-head">
+                <h2>{revision.message.split('\n')[0] || t("(메시지 없음)")}</h2>
+                <div className="detail-meta">
+                  <Avatar name={revision.author} />
+                  <span>{revision.author}</span>
+                  <span className="muted">{formatTime(revision.timestamp)}</span>
+                  {isDraft(revision, status, stackInfo) ? <span className="tag draft-tag">{t("미푸시")}</span> : <span className="tag">public</span>}
+                </div>
+                {revision.message.includes('\n') && <p className="message-full">{revision.message.slice(revision.message.indexOf('\n') + 1).trim()}</p>}
+                <p className="detail-ids mono muted">
+                  r{revision.number} · {shortHash(revision.id)} · {t("부모")} {revision.parents.map(shortHash).join(', ') || t("없음")}
+                </p>
+              </header>
               <section className="rev-files">
                 <h3>
-                  {t("변경 파일")} <span className="muted">{changes?.data ? changes.data.files.length : ''}</span>
+                  {t("바뀐 파일")} <span className="muted">{changes?.data ? changes.data.files.length : ''}</span>
                 </h3>
                 {changes?.error && <p className="error-line">{explainError(changes.error)}</p>}
                 {!changes?.data && !changes?.error && <p className="muted">{t("불러오는 중…")}</p>}
@@ -822,14 +833,18 @@ export default function App() {
                               })
                             }
                           >
-                            <span className={`act ${f.action}`}>{ACTION_MARK[f.action] ?? '?'}</span>
-                            <span className="df-path">{f.path}</span>
+                            <span className={`file-kind ${fileKind(f.path)}`} aria-hidden="true">{f.path.split('.').pop()?.slice(0, 4)}</span>
+                            <span className="rf-name">
+                              <b>{f.path.split('/').pop()}</b>
+                              <span className="muted">{f.path.includes('/') ? f.path.slice(0, f.path.lastIndexOf('/')) : t("작업본 루트")}</span>
+                            </span>
                             {n && (
                               <span className="df-n">
                                 <span className="plus">+{n.add}</span> <span className="minus">−{n.del}</span>
                               </span>
                             )}
                             {p?.binary && <span className="df-n muted">bin</span>}
+                            <span className={`chg ${f.action}`}>{ACTION_MARK[f.action] ?? '?'}</span>
                           </button>
                         </li>
                       );
@@ -850,6 +865,7 @@ export default function App() {
           ) : (
             <p className="muted">{t("리비전을 고르세요")}</p>
           )}
+          {tab === 'history' && status && <Compose status={status} busy={busy} onCommit={commitThen} onChanges={() => showTab('changes')} />}
         </aside>
       </main>
 

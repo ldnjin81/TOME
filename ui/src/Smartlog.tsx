@@ -3,7 +3,7 @@ import { RevisionGlyph } from './Glyph';
 import { useState } from 'react';
 import type { Branch, Graph, GraphRow, Pick, Revision, Segment, StackInfo, Status } from './types';
 import { foldWithBelow, reorderPicks, type FoldRequest } from './stackLogic';
-import { Author } from './author';
+import { Author, authorHue } from './author';
 
 /** How a lane segment is drawn: public history, folded history, my stack, uncommitted work. */
 type Line = 'public' | 'dotted' | 'stack' | 'wip' | null;
@@ -107,6 +107,7 @@ interface Props {
 export default function Smartlog({ status, history, stack, graph, branches, selected, mode, busy, onMode, onSelect, onCommit, onSync, onContext, me, onRestack, onFold }: Props) {
   // The stack is always the working copy's branch; the graph shows every branch.
   const shown = mode;
+  const draftCount = stack?.remote_head ? stack.drafts.length : history.filter((r) => isDraft(r, status)).length;
 
   return (
     <div className="smartlog-body">
@@ -114,12 +115,13 @@ export default function Smartlog({ status, history, stack, graph, branches, sele
         <div className="chips" role="group" aria-label={t("보기")}>
           <button className={shown === 'stack' ? 'chip active' : 'chip'} onClick={() => onMode('stack')}>
             {t("내 스택")}
+            {draftCount > 0 && <span className="chip-n">{draftCount}</span>}
           </button>
           <button className={shown === 'all' ? 'chip active' : 'chip'} onClick={() => onMode('all')}>
             {t("전체 그래프")}
           </button>
         </div>
-        <span className="muted">{shown === 'stack' ? status.branch_name : t("모든 브랜치")}</span>
+        {shown === 'all' && <span className="muted">{t("모든 브랜치")}</span>}
       </div>
       {shown === 'stack' ? (
         <Stack me={me} status={status} history={history} stack={stack} selected={selected} busy={busy} onSelect={onSelect} onCommit={onCommit} onSync={onSync} onAll={() => onMode('all')} onContext={onContext} onRestack={onRestack} onFold={onFold} />
@@ -130,18 +132,61 @@ export default function Smartlog({ status, history, stack, graph, branches, sele
   );
 }
 
-function RevisionText({ revision, draft, tags, me }: { revision: Revision; draft: boolean; tags?: React.ReactNode; me: string }) {
+function RevisionText({ revision, draft, tags }: { revision: Revision; draft: boolean; tags?: React.ReactNode; me?: string }) {
   return (
-    <span className="rev-text">
-      <span className="rev-title">
-        <span className={draft ? 'rev-no draft' : 'rev-no'}>{draft ? 'draft' : `r${revision.number}`}</span>
-        <span className={draft ? 'rev-message strong' : 'rev-message'}>{revision.message || t("(메시지 없음)")}</span>
-        {tags}
-      </span>
-      <span className="rev-meta">
-        <Author name={revision.author} me={me} /> · {relativeTime(revision.timestamp)} · {draft ? t("r{p0} · 미푸시", { p0: revision.number }) : 'public'}
-      </span>
+    <span className="rev-text slim">
+      <span className={draft ? 'rev-message strong' : 'rev-message'}>{revision.message.split('\n')[0] || t("(메시지 없음)")}</span>
+      {draft && <span className="tag draft-tag">{t("미푸시")}</span>}
+      {tags}
+      <span className={draft ? 'rev-no draft' : 'rev-no'}>r{revision.number}</span>
     </span>
+  );
+}
+
+/** Today, yesterday or the date: the separator above a day's revisions. */
+function dayLabel(ms: number) {
+  const day = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  const diff = Math.round((day(new Date()) - day(new Date(ms))) / 86400000);
+  if (diff === 0) return t("오늘");
+  if (diff === 1) return t("어제");
+  return new Date(ms).toLocaleDateString(getLocale(), { month: 'long', day: 'numeric', weekday: 'short' });
+}
+
+/** The time of day for a revision of today, else its relative age. */
+function clock(ms: number) {
+  if (!ms) return '';
+  const today = new Date().toDateString() === new Date(ms).toDateString();
+  return today ? new Date(ms).toLocaleTimeString(getLocale(), { hour: '2-digit', minute: '2-digit' }) : relativeTime(ms);
+}
+
+/** An author's initials on their colour, as in the design mock. */
+export function Avatar({ name }: { name: string }) {
+  const letters = name.replace(/[^\p{L}\p{N}]+/gu, ' ').trim().split(' ').map((w) => w[0]).join('').slice(0, 2).toUpperCase() || '?';
+  return <span className="avatar" style={{ '--author-hue': authorHue(name) } as React.CSSProperties} aria-hidden="true">{letters}</span>;
+}
+
+/** The head of a run of revisions by one author: their avatar, name and time, with the lanes
+ * passing through. */
+function WhoRow({ lanes, name, me, time }: { lanes: [Cell, Cell]; name: string; me: string; time: number }) {
+  return (
+    <li className="who-row" aria-hidden="true">
+      <Lanes cells={lanes} />
+      <span className="who">
+        <Avatar name={name} />
+        <Author name={name} me={me} />
+        <time>{clock(time)}</time>
+      </span>
+    </li>
+  );
+}
+
+/** A day separator with the lanes passing through. */
+function DayRow({ lanes, time }: { lanes: [Cell, Cell]; time: number }) {
+  return (
+    <li className="day-row">
+      <Lanes cells={lanes} />
+      <span className="when">{dayLabel(time)}</span>
+    </li>
   );
 }
 
@@ -269,10 +314,16 @@ function Stack({
         <li className="lrow">
           <Lanes cells={[{ top: remote ? 'dotted' : null }, { node: 'wip', bottom: 'wip' }]} />
           <span className="wip-card">
-            <span>{t("미커밋 변경 {p0}개", { p0: changed.length })}</span>
-            <span className="muted">{t("스테이징 {p0}", { p0: changed.filter((f) => f.staged).length })}</span>
-            <button className="primary small" onClick={onCommit}>
-              {t("새 커밋")}
+            <span className="wip-text">
+              <strong>{t("작업 중인 변경 {p0}개", { p0: changed.length })}</strong>
+              <small className="muted">
+                {changed.slice(0, 2).map((f) => f.path.split('/').pop()).join(', ')}
+                {changed.length > 2 && t(" 외 {p0}개", { p0: changed.length - 2 })}
+                {' · '}{t("스테이징 {p0}", { p0: changed.filter((f) => f.staged).length })}
+              </small>
+            </span>
+            <button className="ghost" onClick={onCommit}>
+              {t("변경 보기")}
             </button>
           </span>
         </li>
@@ -280,7 +331,12 @@ function Stack({
 
       {drafts.map((r, i) => {
         const marker = dropAt && dropAt !== 'server' && dropAt.id === r.id ? ` drop-${dropAt.side}` : '';
-        return (
+        const prev = drafts[i - 1];
+        const newDay = !prev || dayLabel(prev.timestamp) !== dayLabel(r.timestamp);
+        const through: [Cell, Cell] = [{ top: remote ? 'dotted' : null }, { top: i === 0 && !wip ? null : i === 0 ? 'wip' : 'stack' }];
+        return [
+          newDay && <DayRow key={`${r.id}-day`} lanes={through} time={r.timestamp} />,
+          (newDay || prev.author !== r.author) && <WhoRow key={`${r.id}-who`} lanes={through} name={r.author} me={me} time={r.timestamp} />,
           <li
             key={r.id}
             className={`draft-li${marker}`}
@@ -333,10 +389,19 @@ function Stack({
                 </button>
               </span>
             )}
-          </li>
-        );
+          </li>,
+        ];
       })}
 
+      {base && (() => {
+        const last = drafts[drafts.length - 1];
+        const through: [Cell, Cell] = [{ top: remote ? 'dotted' : null }, { top: drafts.length ? 'stack' : wip ? 'wip' : null }];
+        const newDay = !last || dayLabel(last.timestamp) !== dayLabel(base.timestamp);
+        return [
+          newDay && <DayRow key="base-day" lanes={through} time={base.timestamp} />,
+          (newDay || last.author !== base.author) && <WhoRow key="base-who" lanes={through} name={base.author} me={me} time={base.timestamp} />,
+        ];
+      })()}
       {base && (
         <li>
           <button className={base.id === selected ? 'lrow active' : 'lrow'} onClick={() => onSelect(base.id)} onContextMenu={(e) => onContext(e, base)}>
