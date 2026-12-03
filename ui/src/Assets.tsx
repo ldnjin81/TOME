@@ -331,6 +331,8 @@ export default function Assets({ path, marks, me, selected, previews, onPreviews
 }
 
 interface DetailsProps {
+  /** The working copy. */
+  path: string;
   asset: Asset;
   preview: AssetPreview | undefined;
   marks: AssetMarks;
@@ -342,8 +344,37 @@ interface DetailsProps {
   onChanges: () => void;
 }
 
+const AUDIO = new Set(['wav', 'mp3', 'ogg', 'flac', 'm4a']);
+
+/** Plays a source sound. The file is read only when asked: a long recording is tens of megabytes. */
+function SoundPlayer({ path, file }: { path: string; file: string }) {
+  const [src, setSrc] = useState('');
+  const [state, setState] = useState<'idle' | 'loading' | 'error'>('idle');
+  const [error, setError] = useState('');
+  async function load() {
+    setState('loading');
+    try {
+      setSrc(await invoke<string>('asset_media', { path, file }));
+      setState('idle');
+    } catch (e) {
+      const text = String(e);
+      setError(text.startsWith('too_large:') ? t("64MB보다 커서 TOME에서는 재생하지 않습니다.") : text);
+      setState('error');
+    }
+  }
+  if (src) return <audio className="sound-player" src={src} controls autoPlay />;
+  return (
+    <div className="sound-player">
+      <button className="ghost" onClick={() => void load()} disabled={state === 'loading'}>
+        {state === 'loading' ? t("불러오는 중…") : t("▶ 들어보기")}
+      </button>
+      {state === 'error' && <p className="error-line">{error}</p>}
+    </div>
+  );
+}
+
 /** The selected asset: its large thumbnail, facts, and what can be done with it. */
-export function AssetDetails({ asset, preview, marks, me, busy, online, onLock, onHistory, onChanges }: DetailsProps) {
+export function AssetDetails({ path, asset, preview, marks, me, busy, online, onLock, onHistory, onChanges }: DetailsProps) {
   const lock = marks.locks.get(asset.path);
   const change = marks.changed.get(asset.path);
   const lockedByOther = !!lock && lock.owner !== me;
@@ -352,6 +383,7 @@ export function AssetDetails({ asset, preview, marks, me, busy, online, onLock, 
       <div className="asset-hero">
         <Thumb asset={asset} preview={preview} />
       </div>
+      {AUDIO.has(asset.kind) && <SoundPlayer key={asset.path} path={path} file={asset.path} />}
       <h2 className="asset-title">{asset.name}</h2>
       <p className="asset-path mono">{asset.path}</p>
       <dl>
@@ -361,7 +393,7 @@ export function AssetDetails({ asset, preview, marks, me, busy, online, onLock, 
         <dd>{formatSize(asset.size)}</dd>
         <dt>{t("수정")}</dt>
         <dd>{new Date(asset.modified).toLocaleString(getLocale())}</dd>
-        {preview?.image && (
+        {preview?.image && preview.width > 0 && (
           <>
             <dt>{t("썸네일")}</dt>
             <dd>

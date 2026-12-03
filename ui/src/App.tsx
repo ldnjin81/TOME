@@ -890,6 +890,7 @@ export default function App() {
           {tab === 'assets' ? (
             asset && status ? (
               <AssetDetails
+                path={path.trim()}
                 asset={asset}
                 preview={previews[asset.path]}
                 marks={marks}

@@ -276,7 +276,7 @@ export interface Asset {
   name: string;
   /** Relative to the working copy, `/`-separated. */
   path: string;
-  /** `uasset` or `umap`. */
+  /** The lower-case extension: `uasset`, `umap`, or a source image or sound (png, wav, …). */
   kind: string;
   size: number;
   modified: number;

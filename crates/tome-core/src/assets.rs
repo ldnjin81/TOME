@@ -1,5 +1,5 @@
-//! The artist view of a working copy: folders and Unreal packages (`.uasset`, `.umap`) on disk,
-//! one folder at a time.
+//! The artist view of a working copy: folders, Unreal packages (`.uasset`, `.umap`) and the source
+//! images and sounds next to them on disk, one folder at a time.
 
 use std::path::{Component, Path, PathBuf};
 
@@ -21,7 +21,7 @@ pub struct Asset {
     pub name: String,
     /// Relative to the working copy, `/`-separated (the path Lore uses).
     pub path: String,
-    /// `uasset` or `umap`.
+    /// The lower-case extension: `uasset`, `umap`, or an image or sound kind ([`media_mime`]).
     pub kind: String,
     pub size: u64,
     /// Last modified, milliseconds since the Unix epoch.
@@ -37,6 +37,24 @@ pub struct Listing {
 
 /// `folder` (relative, `/`-separated, empty for the root) under `root`; None when it would leave
 /// the working copy.
+/// The MIME type of a source image or sound the artist view shows and previews, by lower-case
+/// extension; None for every other kind.
+pub fn media_mime(kind: &str) -> Option<&'static str> {
+    Some(match kind {
+        "png" => "image/png",
+        "jpg" | "jpeg" => "image/jpeg",
+        "webp" => "image/webp",
+        "gif" => "image/gif",
+        "bmp" => "image/bmp",
+        "wav" => "audio/wav",
+        "mp3" => "audio/mpeg",
+        "ogg" => "audio/ogg",
+        "flac" => "audio/flac",
+        "m4a" => "audio/mp4",
+        _ => return None,
+    })
+}
+
 pub fn resolve(root: &Path, folder: &str) -> Option<PathBuf> {
     let relative = Path::new(folder);
     if !relative.components().all(|c| matches!(c, Component::Normal(_))) {
@@ -49,7 +67,7 @@ fn join(folder: &str, name: &str) -> String {
     if folder.is_empty() { name.to_string() } else { format!("{folder}/{name}") }
 }
 
-/// The subfolders and packages directly in `folder`, each sorted by name (case-insensitive).
+/// The subfolders, packages and media files directly in `folder`, each sorted by name (case-insensitive).
 /// Hidden folders and Unreal's generated ones are left out.
 pub fn list(root: &Path, folder: &str) -> Result<Listing, String> {
     let folder = folder.trim_matches('/');
@@ -67,7 +85,7 @@ pub fn list(root: &Path, folder: &str) -> Result<Listing, String> {
         }
         let Some((stem, kind)) = name.rsplit_once('.') else { continue };
         let kind = kind.to_ascii_lowercase();
-        if kind != "uasset" && kind != "umap" {
+        if kind != "uasset" && kind != "umap" && media_mime(&kind).is_none() {
             continue;
         }
         let modified = meta.modified().ok().and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok()).map_or(0, |d| d.as_millis() as u64);
@@ -83,12 +101,12 @@ mod tests {
     use super::*;
 
     #[test]
-    fn lists_packages_and_folders_but_not_generated_ones() {
+    fn lists_packages_media_and_folders_but_not_generated_ones() {
         let root = std::env::temp_dir().join(format!("tome-assets-{}", std::process::id()));
         for dir in ["Content/Characters", "Content/maps", ".lore", "Intermediate", "Saved", "Content/.hidden"] {
             std::fs::create_dir_all(root.join(dir)).unwrap();
         }
-        for file in ["Content/b_Mesh.uasset", "Content/A_Map.UMAP", "Content/readme.txt", "Content/noext", "Project.uproject"] {
+        for file in ["Content/b_Mesh.uasset", "Content/A_Map.UMAP", "Content/c_Hit.WAV", "Content/d_Icon.png", "Content/e_Model.fbx", "Content/readme.txt", "Content/noext", "Project.uproject"] {
             std::fs::write(root.join(file), b"x").unwrap();
         }
         let top = list(&root, "").unwrap();
@@ -97,7 +115,7 @@ mod tests {
         let content = list(&root, "/Content/").unwrap();
         assert_eq!(content.folder, "Content");
         assert_eq!(content.folders.iter().map(|f| f.path.as_str()).collect::<Vec<_>>(), ["Content/Characters", "Content/maps"]);
-        assert_eq!(content.assets.iter().map(|a| (a.name.as_str(), a.path.as_str(), a.kind.as_str())).collect::<Vec<_>>(), [("A_Map", "Content/A_Map.UMAP", "umap"), ("b_Mesh", "Content/b_Mesh.uasset", "uasset")]);
+        assert_eq!(content.assets.iter().map(|a| (a.name.as_str(), a.path.as_str(), a.kind.as_str())).collect::<Vec<_>>(), [("A_Map", "Content/A_Map.UMAP", "umap"), ("b_Mesh", "Content/b_Mesh.uasset", "uasset"), ("c_Hit", "Content/c_Hit.WAV", "wav"), ("d_Icon", "Content/d_Icon.png", "png")]);
         assert!(content.assets[0].modified > 0 && content.assets[0].size == 1);
         assert!(list(&root, "../etc").is_err());
         assert!(list(&root, "Content/../..").is_err());

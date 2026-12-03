@@ -764,3 +764,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 }
 .branch-pill .badge { margin-left: 4px; }
 @media (prefers-reduced-motion: reduce) { .rail-btn { transition: none; } }
+
+/* 아티스트 모드: 원본 소리 재생 */
+.sound-player { margin: 0 4px 12px; }
+audio.sound-player { display: block; width: calc(100% - 8px); }

@@ -1,4 +1,6 @@
 export const dictionary = {
+  "64MB보다 커서 TOME에서는 재생하지 않습니다.": {"ko": "64MB보다 커서 TOME에서는 재생하지 않습니다.", "en": "Larger than 64 MB: TOME does not play it."},
+  "▶ 들어보기": {"ko": "▶ 들어보기", "en": "\u25b6 Listen"},
   "Finder에서 보기": {"ko": "Finder에서 보기", "en": "Show in Finder"},
   "탐색기에서 보기": {"ko": "탐색기에서 보기", "en": "Show in Explorer"},
   "무시 목록에 추가(.loreignore)": {"ko": "무시 목록에 추가(.loreignore)", "en": "Add to ignore list (.loreignore)"},

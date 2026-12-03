@@ -719,6 +719,33 @@ async fn list_assets(path: String, folder: String) -> Result<tome_core::assets::
     blocking(move || tome_core::assets::list(std::path::Path::new(path.trim()), &folder)).await
 }
 
+/// Source images larger than this get no thumbnail (the whole file goes to the page as a data URL).
+const MEDIA_PREVIEW_LIMIT: u64 = 16 << 20;
+/// Sounds larger than this do not play in TOME.
+const MEDIA_PLAY_LIMIT: u64 = 64 << 20;
+
+/// The lower-case extension and MIME type of a source image or sound.
+fn media(file: &str) -> Option<(String, &'static str)> {
+    let kind = file.rsplit_once('.')?.1.to_ascii_lowercase();
+    let mime = tome_core::assets::media_mime(&kind)?;
+    Some((kind, mime))
+}
+
+/// A source sound (or image) in the working copy as a data URL, for the details' player.
+#[tauri::command]
+async fn asset_media(path: String, file: String) -> Result<String, String> {
+    blocking(move || {
+        let (_, mime) = media(&file).ok_or("not a media file")?;
+        let full = tome_core::assets::resolve(std::path::Path::new(path.trim()), &file).ok_or("not a file in the working copy")?;
+        let size = std::fs::metadata(&full).map_err(|e| e.to_string())?.len();
+        if size > MEDIA_PLAY_LIMIT {
+            return Err(format!("too_large:{size}"));
+        }
+        Ok(data_url(mime, &std::fs::read(&full).map_err(|e| e.to_string())?))
+    })
+    .await
+}
+
 #[tauri::command]
 async fn asset_previews(app: tauri::AppHandle, path: String, files: Vec<String>) -> Result<Vec<AssetPreview>, String> {
     blocking(move || {
@@ -735,14 +762,28 @@ async fn asset_previews(app: tauri::AppHandle, path: String, files: Vec<String>)
                 {
                     return Some(preview.clone());
                 }
-                let found = tome_core::uasset::preview_file(&full);
-                let thumbnail = found.as_ref().and_then(|p| p.thumbnail.as_ref());
-                let preview = AssetPreview {
-                    path: file,
-                    class: found.as_ref().map(|p| p.class.clone()).unwrap_or_default(),
-                    image: thumbnail.map(|t| data_url(t.mime, &t.data)),
-                    width: thumbnail.map_or(0, |t| t.width),
-                    height: thumbnail.map_or(0, |t| t.height),
+                let preview = match media(&file) {
+                    // A source image is its own thumbnail (up to MEDIA_PREVIEW_LIMIT); a sound has
+                    // none and plays from asset_media in the details.
+                    Some((kind, mime)) => AssetPreview {
+                        class: format!("{} ({})", if mime.starts_with("audio/") { "Sound" } else { "Texture" }, kind.to_uppercase()),
+                        image: (mime.starts_with("image/") && meta.len() <= MEDIA_PREVIEW_LIMIT)
+                            .then(|| std::fs::read(&full).ok()).flatten().map(|data| data_url(mime, &data)),
+                        path: file,
+                        width: 0,
+                        height: 0,
+                    },
+                    None => {
+                        let found = tome_core::uasset::preview_file(&full);
+                        let thumbnail = found.as_ref().and_then(|p| p.thumbnail.as_ref());
+                        AssetPreview {
+                            path: file,
+                            class: found.as_ref().map(|p| p.class.clone()).unwrap_or_default(),
+                            image: thumbnail.map(|t| data_url(t.mime, &t.data)),
+                            width: thumbnail.map_or(0, |t| t.width),
+                            height: thumbnail.map_or(0, |t| t.height),
+                        }
+                    }
                 };
                 previews.0.lock().unwrap().insert(full, (stamp.0, stamp.1, preview.clone()));
                 Some(preview)
@@ -1008,6 +1049,7 @@ pub fn run() {
             lock_board,
             lock_files,
             read_view,
+            asset_media,
             add_to_ignore,
             reveal_file,
             apply_view,
@@ -1087,6 +1129,14 @@ mod tests {
         assert!(!flow.finish("second"));
         assert!(!flow.running());
     }
+    #[test]
+    fn media_files_are_known_by_extension() {
+        assert_eq!(super::media("Content/Audio/Hit.WAV"), Some(("wav".into(), "audio/wav")));
+        assert_eq!(super::media("Art/icon.jpeg"), Some(("jpeg".into(), "image/jpeg")));
+        assert_eq!(super::media("Content/Hero.uasset"), None);
+        assert_eq!(super::media("noext"), None);
+    }
+
     #[test]
     fn data_urls_are_base64() {
         assert_eq!(super::data_url("image/png", b""), "data:image/png;base64,");
