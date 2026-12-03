@@ -68,6 +68,12 @@ function thumb(kind) {
 const A = (name, kind = 'uasset', size = 812345) => ({ name, path: `Content/Characters/${name}.${kind}`, kind, size, modified: now - 86400000 });
 const assets = [A('A_Sword_Slash'), A('ABP_Knight'), A('BP_Lantern'), A('L_Arena', 'umap', 64000000), A('M_Stone_Wall', 'uasset', 120000), A('MS_Footstep_Stone'), A('SK_Knight', 'uasset', 14200000), A('SM_Ruined_Pillar'), A('T_Rune_Glow', 'uasset', 4400000)];
 const previews = { A_Sword_Slash: ['AnimSequence', 'slash'], ABP_Knight: ['AnimBlueprint'], BP_Lantern: ['Blueprint'], L_Arena: [''], M_Stone_Wall: ['Material', 'stone'], MS_Footstep_Stone: ['MetaSoundSource'], SK_Knight: ['SkeletalMesh', 'figure'], SM_Ruined_Pillar: ['StaticMesh', 'pillar'], T_Rune_Glow: ['Texture2D', 'rune'] };
+if (screen === 'model') { assets.push(A('SM_Crate', 'obj', 2048)); previews.SM_Crate = ['Mesh (OBJ)']; }
+// A crate for the 3D preview: a box with a lid.
+const CRATE = ['v -1 -1 -1', 'v 1 -1 -1', 'v 1 1 -1', 'v -1 1 -1', 'v -1 -1 1', 'v 1 -1 1', 'v 1 1 1', 'v -1 1 1',
+  'v -1.15 1 -1.15', 'v 1.15 1 -1.15', 'v 1.15 1.25 -1.15', 'v -1.15 1.25 -1.15', 'v -1.15 1 1.15', 'v 1.15 1 1.15', 'v 1.15 1.25 1.15', 'v -1.15 1.25 1.15',
+  'f 1 2 3 4', 'f 5 8 7 6', 'f 1 5 6 2', 'f 2 6 7 3', 'f 3 7 8 4', 'f 4 8 5 1',
+  'f 9 10 11 12', 'f 13 16 15 14', 'f 9 13 14 10', 'f 10 14 15 11', 'f 11 15 16 12', 'f 12 16 13 9'].join('\n');
 const listings = {
   '': { folder: '', folders: [{ name: 'Config', path: 'Config' }, { name: 'Content', path: 'Content' }, { name: 'Source', path: 'Source' }], assets: [] },
   Content: { folder: 'Content', folders: [{ name: 'Characters', path: 'Content/Characters' }, { name: 'Maps', path: 'Content/Maps' }, { name: 'UI', path: 'Content/UI' }], assets: [] },
@@ -85,7 +91,7 @@ window.__TAURI_INTERNALS__ = {
       case 'plugin:event|listen': return 1;
       case 'plugin:app|version': return '0.3.0';
       case 'update_check': return { available: screen === 'update', current: '0.3.0', version: '0.4.0', notes: msg('브랜치 탐색과 안정성 개선', 'Branch navigation and stability improvements'), date: '2026-10-24T00:00:00Z', installable: true, check_failed: false };
-      case 'load_settings': return { setup_done: !['setup', 'login'].includes(screen), server: ['setup', 'login'].includes(screen) ? 'lore://lore.example.com:41337' : '', recent: ['C:\\Project\\MyGame'], offline: true, identity: 'kim', tools: [], trusted_tools: {}, mode: screen === 'artist' ? 'artist' : 'programmer', collapsed_branch_groups: [], language: lang };
+      case 'load_settings': return { setup_done: !['setup', 'login'].includes(screen), server: ['setup', 'login'].includes(screen) ? 'lore://lore.example.com:41337' : '', recent: ['C:\\Project\\MyGame'], offline: true, identity: 'kim', tools: [], trusted_tools: {}, mode: ['artist', 'model'].includes(screen) ? 'artist' : 'programmer', collapsed_branch_groups: [], language: lang };
       case 'save_settings': case 'watch_repository': return null;
       case 'default_identity': return 'kim';
       case 'list_tools': return { personal: [], project: [], project_error: '', project_trusted: false };
@@ -135,6 +141,7 @@ window.__TAURI_INTERNALS__ = {
       case 'file_patch': return { path: args.file, action: 'modify', binary: false, patch: '@@ -12,3 +12,4 @@\n bool UInventorySlot::HitTest(FVector2D Point) const\n {\n-  return Bounds.IsInside(Point);\n+  // The drag preview is offset; test against the slot itself.\n+  return SlotBounds.IsInside(Point - DragOffset);\n' };
       case 'file_audit': return { value: { lines: ['#include "InventorySlot.h"', '', 'UInventorySlot::UInventorySlot()', '{', '  SetVisibility(ESlateVisibility::Visible);', '}', '', 'bool UInventorySlot::HitTest(FVector2D Point) const', '{', '  // The drag preview is offset; test against the slot itself.', '  return SlotBounds.IsInside(Point - DragOffset);', '}', '', 'void UInventorySlot::Refresh()', '{', '  Icon->SetBrushFromTexture(Item ? Item->Icon : nullptr);', '  Count->SetText(FText::AsNumber(Item ? Item->Count : 0));', '}'],
         ranges: [{ revision: B.id, first: 1, last: 7, outcome: 'attributed' }, { revision: D3.id, first: 8, last: 12, outcome: 'attributed' }, { revision: B.id, first: 13, last: 15, outcome: 'attributed' }, { revision: D2.id, first: 16, last: 16, outcome: 'attributed' }, { revision: '', first: 17, last: 17, outcome: 'uncommitted' }, { revision: B.id, first: 18, last: 18, outcome: 'attributed' }] }, commands: ['lore file audit Source/UI/InventorySlot.cpp'] };
+      case 'asset_media': return 'data:model/obj;base64,' + btoa(CRATE);
       case 'list_assets': return listings[args.folder] ?? { folder: args.folder, folders: [], assets: [] };
       case 'asset_previews': return args.files.map((f) => { const n = f.split('/').pop().replace(/\.\w+$/, ''); const p = previews[n] || ['']; return { path: f, class: p[0], image: p[1] ? thumb(p[1]) : null, width: p[1] ? 256 : 0, height: p[1] ? 256 : 0 }; });
     }
@@ -164,6 +171,9 @@ window.addEventListener('load', () => {
   else if (screen === 'me') when(() => document.querySelector('.rail-me:not(:disabled)'), (b) => { b.click(); ready(); });
   else if (screen === 'restack') when(() => document.querySelector('.rev-meta.diverged button.link'), (b) => { b.click(); ready(); });
   else if (screen === 'fold') when(() => document.querySelector('.draft-actions button'), (b) => { b.click(); ready(); });
+  else if (screen === 'model') when(() => [...document.querySelectorAll('.subfolder')].find((x) => x.textContent.includes('Characters')), (d) => {
+    d.click(); when(() => [...document.querySelectorAll('.asset-card')].find((x) => x.textContent.includes('SM_Crate')), (card) => { card.click(); when(() => [...document.querySelectorAll('.asset-details button')].find((b) => /3D/.test(b.textContent)), (b) => { b.click(); when(() => document.querySelector('.model-viewer canvas'), () => setTimeout(ready, 1500)); }); });
+  });
   else if (screen === 'artist') when(() => [...document.querySelectorAll('.subfolder')].find((x) => x.textContent.includes('Characters')), (d) => {
     d.click(); when(() => [...document.querySelectorAll('.asset-card')].find((x) => x.textContent.includes('SK_Knight') && x.querySelector('img')), (card) => { card.click(); ready(); });
   });

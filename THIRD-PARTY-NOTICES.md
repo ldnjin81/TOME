@@ -304,6 +304,7 @@ Epic Games, Inc., MIT License. The notices for the software inside that library 
 | react | 19.3.0 | MIT [cf9b17822d1f](#t-cf9b17822d1f) | https://www.npmjs.com/package/react |
 | react-dom | 19.3.0 | MIT [cf9b17822d1f](#t-cf9b17822d1f) | https://www.npmjs.com/package/react-dom |
 | scheduler | 0.28.0 | MIT [cf9b17822d1f](#t-cf9b17822d1f) | https://www.npmjs.com/package/scheduler |
+| three | 0.187.0 | MIT [e981c93a41a4](#t-e981c93a41a4) | https://www.npmjs.com/package/three |
 
 ## License texts
 
@@ -10143,6 +10144,33 @@ CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
 OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
 IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
+```
+
+<a id="t-e981c93a41a4"></a>
+### LICENSE — three 0.187.0
+
+```text
+The MIT License
+
+Copyright © 2010-2026 three.js authors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
 ```
 
 <a id="t-7fdbca77dec6"></a>

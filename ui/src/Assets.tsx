@@ -1,6 +1,10 @@
 import { t, getLocale } from './i18n';
 import { Author } from './author';
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import type { ModelStats } from './ModelViewer';
+
+/** three.js comes only with the first 3D model opened. */
+const ModelViewer = lazy(() => import('./ModelViewer'));
 import { invoke } from '@tauri-apps/api/core';
 import type { Asset, AssetListing, AssetPreview, ChangedFile, Lock } from './types';
 import { classTone } from './assetLogic';
@@ -345,6 +349,47 @@ interface DetailsProps {
 }
 
 const AUDIO = new Set(['wav', 'mp3', 'ogg', 'flac', 'm4a']);
+const MODELS = new Set(['glb', 'fbx', 'obj']);
+
+/** Turns a source 3D model on a turntable. The file is read only when asked. */
+function ModelPreview({ path, file, kind, still }: { path: string; file: string; kind: string; still: React.ReactNode }) {
+  const [src, setSrc] = useState('');
+  const [state, setState] = useState<'idle' | 'loading' | 'error'>('idle');
+  const [error, setError] = useState('');
+  const [stats, setStats] = useState<ModelStats | null>(null);
+  async function load() {
+    setState('loading');
+    try {
+      setSrc(await invoke<string>('asset_media', { path, file }));
+      setState('idle');
+    } catch (e) {
+      const text = String(e);
+      setError(text.startsWith('too_large:') ? t("64MB보다 커서 TOME에서는 열지 않습니다.") : text);
+      setState('error');
+    }
+  }
+  if (src) {
+    return (
+      <div className="model-preview">
+        <Suspense fallback={<p className="muted">{t("불러오는 중…")}</p>}>
+          <ModelViewer src={src} kind={kind} onStats={setStats} />
+        </Suspense>
+        {stats && <p className="muted small">{t("메시 {p0}개 · 삼각형 {p1}개", { p0: stats.meshes, p1: stats.triangles.toLocaleString(getLocale()) })}</p>}
+      </div>
+    );
+  }
+  return (
+    <>
+      {still}
+      <div className="sound-player">
+      <button className="ghost" onClick={() => void load()} disabled={state === 'loading'}>
+        {state === 'loading' ? t("불러오는 중…") : t("▶ 3D로 보기")}
+      </button>
+      {state === 'error' && <p className="error-line">{error}</p>}
+      </div>
+    </>
+  );
+}
 
 /** Plays a source sound. The file is read only when asked: a long recording is tens of megabytes. */
 function SoundPlayer({ path, file }: { path: string; file: string }) {
@@ -380,9 +425,14 @@ export function AssetDetails({ path, asset, preview, marks, me, busy, online, on
   const lockedByOther = !!lock && lock.owner !== me;
   return (
     <div className="asset-details">
-      <div className="asset-hero">
-        <Thumb asset={asset} preview={preview} />
-      </div>
+      {MODELS.has(asset.kind) ? (
+        <ModelPreview key={asset.path} path={path} file={asset.path} kind={asset.kind}
+          still={<div className="asset-hero"><Thumb asset={asset} preview={preview} /></div>} />
+      ) : (
+        <div className="asset-hero">
+          <Thumb asset={asset} preview={preview} />
+        </div>
+      )}
       {AUDIO.has(asset.kind) && <SoundPlayer key={asset.path} path={path} file={asset.path} />}
       <h2 className="asset-title">{asset.name}</h2>
       <p className="asset-path mono">{asset.path}</p>

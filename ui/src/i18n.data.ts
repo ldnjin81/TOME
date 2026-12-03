@@ -1,4 +1,9 @@
 export const dictionary = {
+  "64MB보다 커서 TOME에서는 열지 않습니다.": {"ko": "64MB보다 커서 TOME에서는 열지 않습니다.", "en": "Larger than 64 MB: TOME does not open it."},
+  "메시 {p0}개 · 삼각형 {p1}개": {"ko": "메시 {p0}개 · 삼각형 {p1}개", "en": "{p0} meshes \u00b7 {p1} triangles"},
+  "▶ 3D로 보기": {"ko": "▶ 3D로 보기", "en": "\u25b6 View in 3D"},
+  "3D 미리보기 — 끌어서 돌리고, 휠로 확대": {"ko": "3D 미리보기 — 끌어서 돌리고, 휠로 확대", "en": "3D preview \u2014 drag to turn, scroll to zoom"},
+  "모델을 읽지 못했습니다: {p0}": {"ko": "모델을 읽지 못했습니다: {p0}", "en": "Could not read the model: {p0}"},
   "팀 head": {"ko": "팀 head", "en": "Team heads"},
   "브랜치마다 가장 최근 리비전": {"ko": "브랜치마다 가장 최근 리비전", "en": "Each branch's latest revision"},
   "r{p0} 되돌리기": {"ko": "r{p0} 되돌리기", "en": "Revert r{p0}"},

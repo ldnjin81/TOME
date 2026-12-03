@@ -1,5 +1,5 @@
 //! The artist view of a working copy: folders, Unreal packages (`.uasset`, `.umap`) and the source
-//! images and sounds next to them on disk, one folder at a time.
+//! images, sounds and 3D models next to them on disk, one folder at a time.
 
 use std::path::{Component, Path, PathBuf};
 
@@ -51,6 +51,9 @@ pub fn media_mime(kind: &str) -> Option<&'static str> {
         "ogg" => "audio/ogg",
         "flac" => "audio/flac",
         "m4a" => "audio/mp4",
+        "glb" => "model/gltf-binary",
+        "fbx" => "model/x-fbx",
+        "obj" => "model/obj",
         _ => return None,
     })
 }
@@ -106,7 +109,7 @@ mod tests {
         for dir in ["Content/Characters", "Content/maps", ".lore", "Intermediate", "Saved", "Content/.hidden"] {
             std::fs::create_dir_all(root.join(dir)).unwrap();
         }
-        for file in ["Content/b_Mesh.uasset", "Content/A_Map.UMAP", "Content/c_Hit.WAV", "Content/d_Icon.png", "Content/e_Model.fbx", "Content/readme.txt", "Content/noext", "Project.uproject"] {
+        for file in ["Content/b_Mesh.uasset", "Content/A_Map.UMAP", "Content/c_Hit.WAV", "Content/d_Icon.png", "Content/e_Model.fbx", "Content/f_Scene.gltf", "Content/readme.txt", "Content/noext", "Project.uproject"] {
             std::fs::write(root.join(file), b"x").unwrap();
         }
         let top = list(&root, "").unwrap();
@@ -115,7 +118,7 @@ mod tests {
         let content = list(&root, "/Content/").unwrap();
         assert_eq!(content.folder, "Content");
         assert_eq!(content.folders.iter().map(|f| f.path.as_str()).collect::<Vec<_>>(), ["Content/Characters", "Content/maps"]);
-        assert_eq!(content.assets.iter().map(|a| (a.name.as_str(), a.path.as_str(), a.kind.as_str())).collect::<Vec<_>>(), [("A_Map", "Content/A_Map.UMAP", "umap"), ("b_Mesh", "Content/b_Mesh.uasset", "uasset"), ("c_Hit", "Content/c_Hit.WAV", "wav"), ("d_Icon", "Content/d_Icon.png", "png")]);
+        assert_eq!(content.assets.iter().map(|a| (a.name.as_str(), a.path.as_str(), a.kind.as_str())).collect::<Vec<_>>(), [("A_Map", "Content/A_Map.UMAP", "umap"), ("b_Mesh", "Content/b_Mesh.uasset", "uasset"), ("c_Hit", "Content/c_Hit.WAV", "wav"), ("d_Icon", "Content/d_Icon.png", "png"), ("e_Model", "Content/e_Model.fbx", "fbx")]);
         assert!(content.assets[0].modified > 0 && content.assets[0].size == 1);
         assert!(list(&root, "../etc").is_err());
         assert!(list(&root, "Content/../..").is_err());

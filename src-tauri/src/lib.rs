@@ -733,7 +733,7 @@ async fn list_assets(path: String, folder: String) -> Result<tome_core::assets::
 
 /// Source images larger than this get no thumbnail (the whole file goes to the page as a data URL).
 const MEDIA_PREVIEW_LIMIT: u64 = 16 << 20;
-/// Sounds larger than this do not play in TOME.
+/// Sounds and 3D models larger than this do not open in TOME.
 const MEDIA_PLAY_LIMIT: u64 = 64 << 20;
 
 /// The lower-case extension and MIME type of a source image or sound.
@@ -743,7 +743,7 @@ fn media(file: &str) -> Option<(String, &'static str)> {
     Some((kind, mime))
 }
 
-/// A source sound (or image) in the working copy as a data URL, for the details' player.
+/// A source sound or 3D model (or image) in the working copy as a data URL, for the details' player or viewer.
 #[tauri::command]
 async fn asset_media(path: String, file: String) -> Result<String, String> {
     blocking(move || {
@@ -778,7 +778,7 @@ async fn asset_previews(app: tauri::AppHandle, path: String, files: Vec<String>)
                     // A source image is its own thumbnail (up to MEDIA_PREVIEW_LIMIT); a sound has
                     // none and plays from asset_media in the details.
                     Some((kind, mime)) => AssetPreview {
-                        class: format!("{} ({})", if mime.starts_with("audio/") { "Sound" } else { "Texture" }, kind.to_uppercase()),
+                        class: format!("{} ({})", if mime.starts_with("audio/") { "Sound" } else if mime.starts_with("model/") { "Mesh" } else { "Texture" }, kind.to_uppercase()),
                         image: (mime.starts_with("image/") && meta.len() <= MEDIA_PREVIEW_LIMIT)
                             .then(|| std::fs::read(&full).ok()).flatten().map(|data| data_url(mime, &data)),
                         path: file,
@@ -1146,6 +1146,7 @@ mod tests {
     fn media_files_are_known_by_extension() {
         assert_eq!(super::media("Content/Audio/Hit.WAV"), Some(("wav".into(), "audio/wav")));
         assert_eq!(super::media("Art/icon.jpeg"), Some(("jpeg".into(), "image/jpeg")));
+        assert_eq!(super::media("Art/Knight.FBX"), Some(("fbx".into(), "model/x-fbx")));
         assert_eq!(super::media("Content/Hero.uasset"), None);
         assert_eq!(super::media("noext"), None);
     }
