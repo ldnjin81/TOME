@@ -730,10 +730,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
   flex: none; width: 60px; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 0;
   background: var(--pane); border: 1px solid var(--stroke); border-radius: var(--r-lg); box-shadow: var(--shadow-pane);
 }
-.rail-mark {
-  display: grid; place-items: center; width: 34px; height: 34px; margin-bottom: 10px; border-radius: 11px;
-  background: var(--chip); color: var(--on-chip); font-weight: 800; letter-spacing: 0;
-}
+.rail-mark { flex: none; display: block; width: 36px; height: 36px; margin-bottom: 10px; filter: drop-shadow(0 4px 8px rgb(31 79 67 / .35)); }
 .rail-tabs { display: flex; flex-direction: column; gap: 6px; }
 .rail-foot { margin-top: auto; display: flex; flex-direction: column; align-items: center; gap: 8px; }
 .rail-btn {
