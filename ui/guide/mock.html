@@ -99,6 +99,12 @@ window.__TAURI_INTERNALS__ = {
       case 'auth_cancel': authRunning = false; authResolve?.(); return null;
       case 'auth_logout': case 'auth_open_url': return null;
       case 'list_repositories': return { value: [{ name: 'MyGame', id: 'r1' }, { name: 'MyGame-Art', id: 'r2' }, { name: 'Tools', id: 'r3' }], commands: [] };
+      case 'graph': {
+        const F7 = { ...rev(7, 48, msg('인벤토리 검색 필터', 'Inventory search filter'), 25, [11], 'lee'), branch_id: 'b2' };
+        const F8 = { ...rev(8, 49, msg('task-12 테스트 맵 정리', 'Tidy the task-12 test map'), 26 * 60, [1], 'park'), branch_id: 'b3' };
+        const row = (r, lane) => ({ revision: r, lane, width: 3, segments: [], missing: [] });
+        return { value: { rows: [row(F7, 1), row(D3, 0), row(D2, 0), row(D1, 0), row(F8, 2), row(B, 0)], incomplete: [] }, commands: ['lore history --all'] };
+      }
       case 'branch_explorer': {
         const branch = (id, name, latest, extra={}) => ({ id, name, latest, current:id==='b1', archived:false, creator:'kim', created:now-86400000, ...extra });
         const f1 = {...rev(31,45,msg('인벤토리 분기 시작','Start inventory branch'),80,[11]),branch_id:'b2'};
@@ -152,6 +158,7 @@ window.addEventListener('load', () => {
   else if (screen === 'locks') when(() => tabs()[4], (t) => { t.click(); ready(); });
   else if (screen === 'palette') when(() => document.querySelector('.find-btn:not(:disabled)'), (b) => { b.click(); when(() => document.querySelector('.palette input'), (i) => { const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set; set.call(i, '인벤'); i.dispatchEvent(new Event('input', { bubbles: true })); ready(); }); });
   else if (screen === 'revert') when(() => document.querySelector('.detail-actions button:not(:disabled)'), (b) => { b.click(); ready(); });
+  else if (screen === 'team') when(() => [...document.querySelectorAll('.chip')].find((c) => /팀 head|Team/.test(c.textContent)), (c) => { c.click(); when(() => document.querySelector('.team-row'), ready); });
   else if (screen === 'branchmenu') when(() => document.querySelector('button.branch-pill'), (b) => { b.click(); ready(); });
   else if (screen === 'repomenu') when(() => document.querySelector('.repo-head:not(:disabled)'), (b) => { b.click(); ready(); });
   else if (screen === 'me') when(() => document.querySelector('.rail-me:not(:disabled)'), (b) => { b.click(); ready(); });

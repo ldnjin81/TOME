@@ -86,9 +86,9 @@ interface Props {
   /** My stack against the server; null until read (or offline). */
   stack: StackInfo | null;
   selected: string | null;
-  mode: 'stack' | 'all';
+  mode: 'stack' | 'all' | 'team';
   busy: boolean;
-  onMode: (mode: 'stack' | 'all') => void;
+  onMode: (mode: 'stack' | 'all' | 'team') => void;
   onSelect: (id: string) => void;
   onCommit: () => void;
   onSync: () => void;
@@ -120,11 +120,16 @@ export default function Smartlog({ status, history, stack, graph, branches, sele
           <button className={shown === 'all' ? 'chip active' : 'chip'} onClick={() => onMode('all')}>
             {t("전체 그래프")}
           </button>
+          <button className={shown === 'team' ? 'chip active' : 'chip'} onClick={() => onMode('team')} title={t("브랜치마다 가장 최근 리비전")}>
+            {t("팀 head")}
+          </button>
         </div>
         {shown === 'all' && <span className="muted">{t("모든 브랜치")}</span>}
       </div>
       {shown === 'stack' ? (
         <Stack me={me} status={status} history={history} stack={stack} selected={selected} busy={busy} onSelect={onSelect} onCommit={onCommit} onSync={onSync} onAll={() => onMode('all')} onContext={onContext} onRestack={onRestack} onFold={onFold} />
+      ) : shown === 'team' ? (
+        <TeamView me={me} status={status} graph={graph} branches={branches} selected={selected} onSelect={onSelect} onContext={onContext} />
       ) : (
         <GraphView me={me} status={status} stack={stack} graph={graph} branches={branches} selected={selected} onSelect={onSelect} onContext={onContext} />
       )}
@@ -525,5 +530,35 @@ function GraphView({ me, status, stack, graph, branches, selected, onSelect, onC
         })}
       </ol>
     </>
+  );
+}
+
+/** Each branch's latest revision, newest first: who is working on what. */
+function TeamView({ me, status, graph, branches, selected, onSelect, onContext }: { me: string; status: Status; graph: Graph | null; branches: Branch[]; selected: string | null; onSelect: (id: string) => void; onContext: (e: React.MouseEvent, revision: Revision) => void }) {
+  if (!graph) return <p className="muted empty">{t("불러오는 중…")}</p>;
+  const byId = new Map(graph.rows.map((row) => [row.revision.id, row.revision]));
+  const heads = branches
+    .map((b) => ({ branch: b, revision: byId.get(b.latest) }))
+    .filter((h): h is { branch: Branch; revision: Revision } => !!h.revision)
+    .sort((a, b) => b.revision.timestamp - a.revision.timestamp);
+  if (heads.length === 0) return <p className="muted empty">{t("리비전이 없습니다")}</p>;
+  return (
+    <ol className="log team">
+      {heads.map(({ branch, revision }, i) => {
+        const newDay = i === 0 || dayLabel(heads[i - 1].revision.timestamp) !== dayLabel(revision.timestamp);
+        return [
+          newDay && <li key={`${branch.id}-day`} className="day-row"><span className="when">{dayLabel(revision.timestamp)}</span></li>,
+          <li key={branch.id}>
+            <button className={revision.id === selected ? 'team-row active' : 'team-row'} onClick={() => onSelect(revision.id)} onContextMenu={(e) => onContext(e, revision)}>
+              <Avatar name={revision.author} />
+              <span className="team-who"><Author name={revision.author} me={me} /><time>{clock(revision.timestamp)}</time></span>
+              <span className="rev-message">{revision.message.split('\n')[0] || t("(메시지 없음)")}</span>
+              <span className={branch.name === status.branch_name ? 'team-branch mine' : 'team-branch'}>{branch.name}</span>
+              <span className="rev-no">r{revision.number}</span>
+            </button>
+          </li>,
+        ];
+      })}
+    </ol>
   );
 }

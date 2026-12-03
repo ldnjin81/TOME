@@ -76,7 +76,7 @@ export default function App() {
   const [error, setError] = useState('');
   const [commands, setCommands] = useState<string[]>([]);
   const [tab, setTab] = useState<Tab>('history');
-  const [logMode, setLogMode] = useState<'stack' | 'all'>('stack');
+  const [logMode, setLogMode] = useState<'stack' | 'all' | 'team'>('stack');
   const [locks, setLocks] = useState<Lock[]>([]);
   const [explorer, setExplorer] = useState<ExplorerLayout | null>(null);
   /** 복원 중인 보관 브랜치 id. */
@@ -394,9 +394,9 @@ export default function App() {
     }
   }
 
-  function showMode(mode: 'stack' | 'all') {
+  function showMode(mode: 'stack' | 'all' | 'team') {
     setLogMode(mode);
-    if (mode === 'all' && !graph && !graphLoading) void loadGraph();
+    if (mode !== 'stack' && !graph && !graphLoading) void loadGraph();
   }
 
   /** A branch in the list: show the full graph with its latest revision selected. */

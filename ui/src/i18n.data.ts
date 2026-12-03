@@ -1,4 +1,6 @@
 export const dictionary = {
+  "팀 head": {"ko": "팀 head", "en": "Team heads"},
+  "브랜치마다 가장 최근 리비전": {"ko": "브랜치마다 가장 최근 리비전", "en": "Each branch's latest revision"},
   "r{p0} 되돌리기": {"ko": "r{p0} 되돌리기", "en": "Revert r{p0}"},
   "“{title}”의 변경을 없애는 새 리비전을 만듭니다. 원래 리비전은 히스토리에 그대로 남고, push는 따로 합니다.": {"ko": "“{title}”의 변경을 없애는 새 리비전을 만듭니다. 원래 리비전은 히스토리에 그대로 남고, push는 따로 합니다.", "en": "Makes a new revision that undoes the changes of \u201c{title}\u201d. The original revision stays in the history; push separately."},
   "그 뒤에 같은 곳을 고친 리비전이 있어 되돌리면 충돌합니다. 아무것도 바꾸지 않았습니다.": {"ko": "그 뒤에 같은 곳을 고친 리비전이 있어 되돌리면 충돌합니다. 아무것도 바꾸지 않았습니다.", "en": "A later revision changed the same lines, so reverting conflicts. Nothing was changed."},
