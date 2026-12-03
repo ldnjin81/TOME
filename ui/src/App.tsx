@@ -1,6 +1,7 @@
 import { t, setLanguage, useLanguage, getLocale } from './i18n';
 import Rail from './Rail';
 import Compose from './Compose';
+import Palette, { type PaletteItem } from './Palette';
 import { BranchMenu, RepoMenu } from './HeadMenus';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { invoke } from '@tauri-apps/api/core';
@@ -86,6 +87,7 @@ export default function App() {
   const [pending, setPending] = useState<{ entry: ToolEntry; selection: ToolSelection } | null>(null);
   const [toolRun, setToolRun] = useState<{ name: string; running: boolean; output: ToolOutput | null; error: string } | null>(null);
   const [managing, setManaging] = useState(false);
+  const [palette, setPalette] = useState(false);
   const [auth, setAuth] = useState<AuthState | null>(null);
   const [newBranch, setNewBranch] = useState(false);
   const [toasts, setToasts] = useState<Toast[]>([]);
@@ -625,6 +627,53 @@ export default function App() {
     return actions;
   }
 
+  // Ctrl K (⌘K) opens the finder from anywhere.
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setPalette(true);
+      }
+    };
+    window.addEventListener('keydown', key);
+    return () => window.removeEventListener('keydown', key);
+  }, []);
+
+  function paletteItems(): PaletteItem[] {
+    const items: PaletteItem[] = [];
+    const command = (id: string, label: string, run: () => void, detail?: string) => items.push({ id: `cmd:${id}`, group: t("명령"), label, detail, run });
+    for (const [id, label] of screenTabs) command(`tab-${id}`, t("{name} 화면으로", { name: label }), () => (id === 'history' || id === 'assets' ? switchMode(id === 'assets' ? 'artist' : 'programmer') : showTab(id)));
+    if (status) {
+      if (!offline && status.remote_ahead) command('sync', t("받기 (sync)"), syncJob, t("서버의 새 리비전을 받습니다(sync)"));
+      if (!offline && status.local_ahead) command('push', t("push"), () => pushJob(status.branch_name), status.branch_name);
+      command('new-branch', t("+ 새 브랜치"), () => setNewBranch(true));
+      command('view', t('View 규칙 편집 (.lore/view)'), () => void openView());
+    }
+    command('setup', t("설정"), () => setSetup(true));
+    command('tools', t("도구 관리…"), () => setManaging(true));
+    command('open', t("다른 작업본 열기 · 서버에서 받기…"), () => setSetup(true));
+    for (const p of settings?.recent ?? []) if (p !== path) items.push({ id: `repo:${p}`, group: t("작업본"), label: p.split(/[\\/]/).filter(Boolean).pop() ?? p, detail: p, run: () => void open(p) });
+    for (const b of branches) {
+      items.push({ id: `branch:${b.id}`, group: t("브랜치"), label: b.name, detail: b.name === status?.branch_name ? t("현재") : t("히스토리 보기"), run: () => { showBranch(b); if (tab !== 'history' && tab !== 'branches') switchMode('programmer'); } });
+      if (status && b.name !== status.branch_name && !status.merging) items.push({ id: `switch:${b.id}`, group: t("브랜치"), label: t("{p0}로 전환", { p0: b.name }), run: () => void switchTo(b.name) });
+    }
+    const seen = new Set<string>();
+    for (const r of [...history, ...(graph?.rows.map((row) => row.revision) ?? [])]) {
+      if (seen.has(r.id)) continue;
+      seen.add(r.id);
+      items.push({ id: `rev:${r.id}`, group: t("리비전"), label: `r${r.number} ${r.message.split('\n')[0]}`, detail: `${r.author} · ${r.id.slice(0, 8)}`, run: () => { setSelected(r.id); if (tab !== 'history' && tab !== 'branches') switchMode('programmer'); } });
+    }
+    const files = new Set<string>();
+    for (const f of status?.files ?? []) if (!f.directory) files.add(f.path);
+    for (const l of locks) files.add(l.path);
+    for (const file of files) {
+      const change = status?.files.find((f) => f.path === file);
+      items.push({ id: `file:${file}`, group: t("파일"), label: file.split('/').pop() ?? file, detail: `${file}${change ? ` · ${t("변경")}` : ''}`, run: () => (change ? void showWorkingDiff(file) : setHistoryOf(file)) });
+      items.push({ id: `history:${file}`, group: t("파일"), label: t("{name} 파일 기록", { name: file.split('/').pop() ?? file }), detail: file, run: () => setHistoryOf(file) });
+    }
+    return items;
+  }
+
   return (
     <div className="app">
       <Rail tabs={screenTabs} tab={tab} disabled={!overview} onTab={(id) => (id === 'history' || id === 'assets' ? switchMode(id === 'assets' ? 'artist' : 'programmer') : showTab(id))}
@@ -686,6 +735,11 @@ export default function App() {
                 onRestore={(b) => void restoreBranch(b, false)} />
             )}
             <span className="head-spacer" />
+            <button className="find-btn" onClick={() => setPalette(true)} disabled={!settings} title={t("찾기")}>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="m16 16 4 4" /></svg>
+              <span>{t("리비전·파일·명령 찾기")}</span>
+              <kbd>{/Mac/.test(navigator.userAgent) ? '⌘K' : 'Ctrl K'}</kbd>
+            </button>
             <button className={viewPill && viewPill.kind !== 'all' ? 'view-pill narrowed' : 'view-pill'} onClick={() => void openView()} disabled={!overview || busy} title={t('View 규칙 편집 (.lore/view)')}>
               {!viewPill ? 'View' : viewPill.kind === 'all' ? t('View: 전체') : viewPill.kind === 'preset' ? t('View: {name}', { name: t(viewPill.name) }) : t('View: 규칙 {count}개', { count: viewPill.count })}
             </button>
@@ -1014,6 +1068,7 @@ export default function App() {
       )}
 
       {settings && <Updater settings={settings} saveSettings={saveSettings} runningJob={!!job} settingsOpen={updateSettings} onCloseSettings={() => setUpdateSettings(false)} />}
+      {palette && <Palette items={paletteItems()} onClose={() => setPalette(false)} />}
       <Toasts toasts={toasts} onDone={(id) => setToasts((list) => list.filter((t) => t.id !== id))} />
 
       {job && <JobPanel label={job.label} progress={job.progress} cancelling={job.cancelling} onCancel={cancelJob} />}

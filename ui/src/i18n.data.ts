@@ -1,4 +1,13 @@
 export const dictionary = {
+  "찾기": {"ko": "찾기", "en": "Find"},
+  "리비전·파일·브랜치·명령 찾기": {"ko": "리비전·파일·브랜치·명령 찾기", "en": "Find a revision, file, branch or command"},
+  "찾는 것이 없어요. 다른 낱말로 찾아보세요.": {"ko": "찾는 것이 없어요. 다른 낱말로 찾아보세요.", "en": "Nothing found. Try other words."},
+  "명령": {"ko": "명령", "en": "Command"},
+  "{name} 화면으로": {"ko": "{name} 화면으로", "en": "Go to {name}"},
+  "받기 (sync)": {"ko": "받기 (sync)", "en": "Get (sync)"},
+  "히스토리 보기": {"ko": "히스토리 보기", "en": "Show history"},
+  "{name} 파일 기록": {"ko": "{name} 파일 기록", "en": "File history of {name}"},
+  "리비전·파일·명령 찾기": {"ko": "리비전·파일·명령 찾기", "en": "Find revisions, files, commands"},
   "무엇을 바꿨나요?": {"ko": "무엇을 바꿨나요?", "en": "What did you change?"},
   "스테이징 {p0}개 · Ctrl+Enter로 커밋": {"ko": "스테이징 {p0}개 · Ctrl+Enter로 커밋", "en": "{p0} staged \u00b7 Ctrl+Enter to commit"},
   "스테이징한 변경이 없어요 ·": {"ko": "스테이징한 변경이 없어요 ·", "en": "Nothing staged \u00b7"},
