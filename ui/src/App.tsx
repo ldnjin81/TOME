@@ -1,6 +1,7 @@
 import { t, setLanguage, useLanguage, getLocale } from './i18n';
 import Rail from './Rail';
 import Compose from './Compose';
+import { RevertDialog } from './RevertDialog';
 import Palette, { type PaletteItem } from './Palette';
 import { BranchMenu, RepoMenu } from './HeadMenus';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -88,6 +89,7 @@ export default function App() {
   const [toolRun, setToolRun] = useState<{ name: string; running: boolean; output: ToolOutput | null; error: string } | null>(null);
   const [managing, setManaging] = useState(false);
   const [palette, setPalette] = useState(false);
+  const [revertOf, setRevertOf] = useState<Revision | null>(null);
   const [auth, setAuth] = useState<AuthState | null>(null);
   const [newBranch, setNewBranch] = useState(false);
   const [toasts, setToasts] = useState<Toast[]>([]);
@@ -856,6 +858,15 @@ export default function App() {
                   {isDraft(revision, status, stackInfo) ? <span className="tag draft-tag">{t("미푸시")}</span> : <span className="tag">public</span>}
                 </div>
                 {revision.message.includes('\n') && <p className="message-full">{revision.message.slice(revision.message.indexOf('\n') + 1).trim()}</p>}
+                {status && history.some((r) => r.id === revision.id) && (!branchName || branchName === status.branch_name) && (
+                  <div className="detail-actions">
+                    <button className="ghost" onClick={() => setRevertOf(revision)} disabled={busy || !!status.merging || changedCount > 0}
+                      title={changedCount > 0 ? t("미커밋 변경을 먼저 커밋하거나 되돌리세요") : t("이 리비전의 변경을 없애는 새 리비전을 만듭니다")}>
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5" /><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" /></svg>
+                      {t("되돌리기")}
+                    </button>
+                  </div>
+                )}
                 <p className="detail-ids mono muted">
                   r{revision.number} · {shortHash(revision.id)} · {t("부모")} {revision.parents.map(shortHash).join(', ') || t("없음")}
                 </p>
@@ -1068,6 +1079,23 @@ export default function App() {
       )}
 
       {settings && <Updater settings={settings} saveSettings={saveSettings} runningJob={!!job} settingsOpen={updateSettings} onCloseSettings={() => setUpdateSettings(false)} />}
+      {revertOf && (
+        <RevertDialog revision={revertOf} busy={busy} onClose={() => setRevertOf(null)}
+          onRevert={async (message) => {
+            setBusy(true);
+            try {
+              const done = await invoke<Done<Status>>('revert_revision', { path: path.trim(), revision: revertOf.id, message });
+              setCommands(done.commands);
+              await refreshHistory(done.value);
+              addToast(t("r{p0}을 되돌렸습니다. push하면 서버에도 반영됩니다.", { p0: revertOf.number }), 'push');
+              return '';
+            } catch (e) {
+              return String(e);
+            } finally {
+              setBusy(false);
+            }
+          }} />
+      )}
       {palette && <Palette items={paletteItems()} onClose={() => setPalette(false)} />}
       <Toasts toasts={toasts} onDone={(id) => setToasts((list) => list.filter((t) => t.id !== id))} />
 

@@ -151,6 +151,7 @@ window.addEventListener('load', () => {
   else if (screen === 'login') when(() => document.querySelector('.setup-dialog .auth-panel button:not(:disabled)'), b => { b.click(); when(() => document.querySelector('.auth-pending .mono'), ready); });
   else if (screen === 'locks') when(() => tabs()[4], (t) => { t.click(); ready(); });
   else if (screen === 'palette') when(() => document.querySelector('.find-btn:not(:disabled)'), (b) => { b.click(); when(() => document.querySelector('.palette input'), (i) => { const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set; set.call(i, '인벤'); i.dispatchEvent(new Event('input', { bubbles: true })); ready(); }); });
+  else if (screen === 'revert') when(() => document.querySelector('.detail-actions button:not(:disabled)'), (b) => { b.click(); ready(); });
   else if (screen === 'branchmenu') when(() => document.querySelector('button.branch-pill'), (b) => { b.click(); ready(); });
   else if (screen === 'repomenu') when(() => document.querySelector('.repo-head:not(:disabled)'), (b) => { b.click(); ready(); });
   else if (screen === 'me') when(() => document.querySelector('.rail-me:not(:disabled)'), (b) => { b.click(); ready(); });

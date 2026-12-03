@@ -140,3 +140,46 @@ fn add_to_ignore_hides_a_new_file() {
     assert!(listed_now.iter().all(|p| p != "Saved/Logs/run [1].log"), "{listed_now:?}");
     assert!(listed_now.contains(&"keep.txt".to_string()), "{listed_now:?}");
 }
+
+#[test]
+fn revert_undoes_a_revision_or_changes_nothing_on_a_conflict() {
+    let Some(server) = server() else {
+        eprintln!("skipped: TOME_TEST_SERVER is not set");
+        return;
+    };
+    let dir = temp_dir("revert");
+    let stamp = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_millis();
+    let mut repo = Repository::open(dir.to_string_lossy().to_string());
+    repo.identity = "tome-tester".into();
+    ok(repo.create(&format!("{server}/tome-revert-{stamp}")), "create");
+    let commit = |repo: &Repository, text: &str, message: &str| -> String {
+        std::fs::write(dir.join("a.txt"), text).unwrap();
+        ok(repo.scan_status(), "scan");
+        ok(repo.stage(&["a.txt".to_string()]), "stage");
+        ok(repo.commit(message), "commit");
+        model::status(&ok(repo.status(), "status")).unwrap().revision
+    };
+    commit(&repo, "one\n", "one");
+    let two = commit(&repo, "one\ntwo\n", "two");
+
+    // Reverting "two" makes a new revision with the file as it was before it.
+    repo.revert_revision(&two, "Revert two").expect("revert");
+    assert_eq!(std::fs::read_to_string(dir.join("a.txt")).unwrap(), "one\n");
+    let status = model::status(&ok(repo.status(), "status")).unwrap();
+    assert!(status.files.iter().all(|f| f.directory), "the revert is committed: {status:?}");
+    let history = model::history(&ok(repo.history(&status.branch_name, 10), "history"));
+    assert_eq!(history[0].message, "Revert two");
+
+    // Changing the same line again and reverting "two" a second time conflicts: nothing changes.
+    let three = commit(&repo, "one\nthree\n", "three");
+    let error = repo.revert_revision(&two, "Revert two again").expect_err("a conflict");
+    assert!(error.starts_with("conflicts:"), "{error}");
+    let status = model::status(&ok(repo.scan_status(), "status")).unwrap();
+    assert_eq!(status.revision, three, "the branch did not move");
+    assert!(status.files.iter().all(|f| f.directory), "no files left changed: {status:?}");
+    assert_eq!(std::fs::read_to_string(dir.join("a.txt")).unwrap(), "one\nthree\n");
+
+    // A working copy with changes is refused.
+    std::fs::write(dir.join("a.txt"), "dirty\n").unwrap();
+    assert!(repo.revert_revision(&three, "Revert three").is_err());
+}

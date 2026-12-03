@@ -1,4 +1,9 @@
 export const dictionary = {
+  "r{p0} 되돌리기": {"ko": "r{p0} 되돌리기", "en": "Revert r{p0}"},
+  "“{title}”의 변경을 없애는 새 리비전을 만듭니다. 원래 리비전은 히스토리에 그대로 남고, push는 따로 합니다.": {"ko": "“{title}”의 변경을 없애는 새 리비전을 만듭니다. 원래 리비전은 히스토리에 그대로 남고, push는 따로 합니다.", "en": "Makes a new revision that undoes the changes of \u201c{title}\u201d. The original revision stays in the history; push separately."},
+  "그 뒤에 같은 곳을 고친 리비전이 있어 되돌리면 충돌합니다. 아무것도 바꾸지 않았습니다.": {"ko": "그 뒤에 같은 곳을 고친 리비전이 있어 되돌리면 충돌합니다. 아무것도 바꾸지 않았습니다.", "en": "A later revision changed the same lines, so reverting conflicts. Nothing was changed."},
+  "이 리비전의 변경을 없애는 새 리비전을 만듭니다": {"ko": "이 리비전의 변경을 없애는 새 리비전을 만듭니다", "en": "Make a new revision that undoes this revision's changes"},
+  "r{p0}을 되돌렸습니다. push하면 서버에도 반영됩니다.": {"ko": "r{p0}을 되돌렸습니다. push하면 서버에도 반영됩니다.", "en": "Reverted r{p0}. Push to send it to the server."},
   "찾기": {"ko": "찾기", "en": "Find"},
   "리비전·파일·브랜치·명령 찾기": {"ko": "리비전·파일·브랜치·명령 찾기", "en": "Find a revision, file, branch or command"},
   "찾는 것이 없어요. 다른 낱말로 찾아보세요.": {"ko": "찾는 것이 없어요. 다른 낱말로 찾아보세요.", "en": "Nothing found. Try other words."},

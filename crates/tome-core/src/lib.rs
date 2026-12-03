@@ -608,6 +608,48 @@ impl Repository {
         call(interface::lore_revision_cherry_pick_async, &self.globals(), &args)
     }
 
+    /// Makes a new revision that undoes `revision`'s changes and commits it with `message` when
+    /// nothing conflicts; on a conflict the revert stays open (see [`Repository::revert_abort`]).
+    pub fn revert(&self, revision: &str, message: &str) -> CallResult {
+        let args = lore::revision::LoreRevisionRevertArgs {
+            revision: LoreString::from_bytes(revision.as_bytes()),
+            message: LoreString::from_bytes(message.as_bytes()),
+            no_commit: 0,
+        };
+        call(interface::lore_revision_revert_async, &self.globals(), &args)
+    }
+
+    /// Drops a revert in progress: the branch and files go back to before it.
+    pub fn revert_abort(&self) -> CallResult {
+        let args = lore::revision::LoreRevisionRevertAbortArgs::default();
+        call(interface::lore_revision_revert_abort_async, &self.globals(), &args)
+    }
+
+    /// Reverts `revision` into a new revision, or changes nothing: a working copy with changes is
+    /// refused, and a revert that conflicts is aborted (TOME does not settle revert conflicts).
+    /// Returns the conflicted files in the error.
+    pub fn revert_revision(&self, revision: &str, message: &str) -> Result<(), String> {
+        let status = model::status(&self.scan_status()).ok_or("status returned nothing")?;
+        if status.files.iter().any(|f| !f.directory) {
+            return Err("commit or reset the working copy's changes before reverting".into());
+        }
+        let result = self.revert(revision, message);
+        if !result.ok() {
+            return Err(format!("revert failed: status {} {}", result.status, result.error));
+        }
+        let flag = |d: &serde_json::Value| d.as_bool().unwrap_or(false) || d.as_u64().unwrap_or(0) != 0;
+        if result.data("revertStartEnd").any(|d| flag(&d["hasConflicts"])) {
+            let files: Vec<String> = result.data("revertConflictFile").filter_map(|d| d["path"].as_str().map(str::to_string)).collect();
+            let undone = self.revert_abort();
+            return Err(if undone.ok() {
+                format!("conflicts:{}", files.join("\n"))
+            } else {
+                format!("the revert conflicts on {} and aborting it failed: status {} {}", files.join(", "), undone.status, undone.error)
+            });
+        }
+        Ok(())
+    }
+
     /// Writes `paths` as they are in `revision` into the working copy (a path that does not
     /// exist there is deleted); the branch does not move.
     pub fn reset_files_to(&self, paths: &[String], revision: &str) -> CallResult {

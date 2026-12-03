@@ -135,6 +135,18 @@ async fn commit(path: String, message: String, push: bool) -> Result<Done<Status
     .await
 }
 
+/// Undoes a revision with a new revision (not pushed). A conflict changes nothing and comes back
+/// as `conflicts:<path>\n<path>…`.
+#[tauri::command]
+async fn revert_revision(path: String, revision: String, message: String) -> Result<Done<Status>, String> {
+    blocking(move || {
+        let repository = repository(&path, true);
+        repository.revert_revision(&revision, &message)?;
+        Ok(Done { value: scanned_status(&repository)?, commands: vec![format!("lore revision revert {} -m {}", arg(&revision), arg(&message))] })
+    })
+    .await
+}
+
 /// Every lock on `branch` (asks the server).
 #[tauri::command]
 async fn lock_board(path: String, branch: String) -> Result<Done<Vec<Lock>>, String> {
@@ -1046,6 +1058,7 @@ pub fn run() {
             working_status,
             stage_files,
             commit,
+            revert_revision,
             lock_board,
             lock_files,
             read_view,
