@@ -1,4 +1,6 @@
 export const dictionary = {
+  "화면": {"ko": "화면", "en": "Screens"},
+  "나: {name}": {"ko": "나: {name}", "en": "Me: {name}"},
   "로그아웃했습니다. 열린 연결까지 정리하려고 앱을 다시 시작합니다…": {"ko": "로그아웃했습니다. 열린 연결까지 정리하려고 앱을 다시 시작합니다…", "en": "Logged out. Restarting the app to close open connections\u2026"},
   "로그아웃하면 앱을 다시 시작합니다": {"ko": "로그아웃하면 앱을 다시 시작합니다", "en": "Logging out restarts the app"},
   "· 바이너리라 자동 병합 불가 — 이 순서로는 restack할 수 없습니다": {"ko": "· 바이너리라 자동 병합 불가 — 이 순서로는 restack할 수 없습니다", "en": "\u00b7 binary, cannot be merged automatically \u2014 this order cannot be restacked"},

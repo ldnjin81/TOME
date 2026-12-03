@@ -1,4 +1,5 @@
 import { t, setLanguage, useLanguage, getLocale } from './i18n';
+import Rail from './Rail';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
@@ -472,6 +473,12 @@ export default function App() {
   }
   const changedCount = status ? status.files.filter((f) => !f.directory).length : 0;
   const artist = settings?.mode === 'artist';
+  const screenTabs: [Tab, string][] = [
+    artist ? ['assets', t("에셋")] : ['history', 'Smartlog'],
+    ...(!artist ? [['branches', t("브랜치")] as [Tab, string]] : []),
+    ['changes', t("변경")],
+    ['locks', t("잠금")],
+  ];
   const marks = useMemo(() => assetMarks(status?.files ?? [], locks), [status, locks]);
   const viewPill = viewLines && viewSummary(viewLines, PRESETS);
 
@@ -637,6 +644,10 @@ export default function App() {
 
   return (
     <div className="app">
+      <Rail tabs={screenTabs} tab={tab} disabled={!overview} onTab={showTab}
+        counts={{ changes: changedCount, locks: locks.length }}
+        me={auth?.user?.id || settings?.identity || ''} settingsDisabled={!settings || busy} onSettings={() => setSetup(true)} />
+      <div className="workspace">
       <header className="toolbar">
         <span className="brand">TOME <span className="brand-sub">for Lore</span></span>
         <form
@@ -677,12 +688,6 @@ export default function App() {
           {!viewPill ? 'View' : viewPill.kind === 'all' ? t('View: 전체') : viewPill.kind === 'preset' ? t('View: {name}', { name: t(viewPill.name) }) : t('View: 규칙 {count}개', { count: viewPill.count })}
         </button>
         <button className="ghost" onClick={() => setInstance(true)} disabled={!overview || busy || !!job} title={t('작업본 이동·삭제')}>{t('작업본')}</button>
-        <button className="ghost icon" onClick={() => setSetup(true)} disabled={!settings || busy} aria-label={t("설정")} title={t("설정")}>
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <circle cx="12" cy="12" r="3" />
-            <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" />
-          </svg>
-        </button>
       </header>
 
       {error && <div className="error" role="alert">{explainError(error)}{' '}
@@ -786,20 +791,16 @@ export default function App() {
         </nav>
 
         <section className="pane smartlog">
-          <div className="tabs" role="tablist">
-            {(
-              [
-                artist ? ['assets', t("에셋")] : ['history', 'Smartlog'],
-                ...(!artist ? [['branches', t("브랜치")]] : []),
-                ['changes', t("변경")],
-                ['locks', t("잠금")],
-              ] as [Tab, string][]
-            ).map(([id, label]) => (
-              <button key={id} role="tab" aria-selected={tab === id} className={tab === id ? 'tab active' : 'tab'} onClick={() => showTab(id)} disabled={!overview}>
-                {label}
-              </button>
-            ))}
-          </div>
+          <header className="pane-head">
+            <h1>{screenTabs.find(([id]) => id === tab)?.[1]}</h1>
+            {status && (
+              <span className="branch-pill" title={t("작업본")}>
+                {status.branch_name} <span className="muted">· r{status.revision_number}</span>
+                {status.local_ahead && <span className="badge ahead">{t("push 대기")}</span>}
+                {status.remote_ahead && <span className="badge behind">{t("새 버전")}</span>}
+              </span>
+            )}
+          </header>
           {!overview && (
             <div className="welcome">
               <p>{t("작업본을 열면 내 스택과 히스토리가 여기에 나옵니다.")}</p>
@@ -1120,6 +1121,7 @@ export default function App() {
           <code key={c}>{c}</code>
         ))}
       </footer>
+      </div>
     </div>
   );
 }

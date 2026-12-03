@@ -722,3 +722,45 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 @media (prefers-reduced-motion: reduce) {
   .ghost, .primary, .diff-btn, .subfolder, .explorer-toolbar button { transition: none; }
 }
+
+/* ── 2단계: 왼쪽 아이콘 레일 + 작업 영역 ─────────────────────────────────────── */
+.app { flex-direction: row; }
+.workspace { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+.rail {
+  flex: none; width: 60px; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 0;
+  background: var(--pane); border: 1px solid var(--stroke); border-radius: var(--r-lg); box-shadow: var(--shadow-pane);
+}
+.rail-mark {
+  display: grid; place-items: center; width: 34px; height: 34px; margin-bottom: 10px; border-radius: 11px;
+  background: var(--chip); color: var(--on-chip); font-weight: 800; letter-spacing: 0;
+}
+.rail-tabs { display: flex; flex-direction: column; gap: 6px; }
+.rail-foot { margin-top: auto; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.rail-btn {
+  position: relative; display: grid; place-items: center; width: 42px; height: 42px; padding: 0;
+  border: 0; border-radius: 13px; background: none; color: var(--muted); cursor: pointer;
+  transition: background-color .14s cubic-bezier(.2,.8,.2,1), color .14s;
+}
+.rail-btn:hover:not(:disabled) { background: color-mix(in srgb, var(--ink) 7%, transparent); color: var(--ink); }
+.rail-btn.active { background: var(--chip); color: var(--on-chip); box-shadow: var(--shadow-chip); }
+.rail-btn:disabled { opacity: .4; }
+.rail-count {
+  position: absolute; top: 3px; right: 1px; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 999px;
+  background: var(--accent); color: var(--on-accent); font-size: 10.5px; font-weight: 700; line-height: 17px; text-align: center;
+  font-variant-numeric: tabular-nums; box-shadow: 0 0 0 2px var(--surface);
+}
+.rail-me {
+  width: 34px; height: 34px; padding: 0; border: 0; border-radius: 50%; cursor: pointer;
+  background: color-mix(in srgb, var(--accent) 22%, var(--surface)); color: var(--accent); font-size: 12px; font-weight: 700;
+}
+.rail-me:disabled { cursor: default; opacity: .6; }
+
+/* 가운데 판 머리: 화면 이름 + 작업본 브랜치 알약 */
+.pane-head { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin: 2px 4px 14px; }
+.pane-head h1 { margin: 0; font-size: 20px; line-height: 1.2; font-weight: 700; letter-spacing: -.01em; }
+.branch-pill {
+  display: inline-flex; align-items: center; gap: 4px; padding: 4px 12px; border: 1px solid var(--line); border-radius: 999px;
+  background: color-mix(in srgb, var(--surface) 70%, transparent); font-size: 12.5px; font-weight: 600;
+}
+.branch-pill .badge { margin-left: 4px; }
+@media (prefers-reduced-motion: reduce) { .rail-btn { transition: none; } }
