@@ -52,7 +52,9 @@ impl Side {
 
     /// Messages on the branch, newest first, and whether the history is a straight line.
     fn line(&self) -> (Vec<String>, bool) {
-        let history = model::history(&self.repo.history("main", 20));
+        let result = self.repo.history("main", 20);
+        assert!(result.ok(), "history failed: status {} {}", result.status, result.error);
+        let history = model::history(&result);
         let straight = history.iter().all(|r| r.parents.len() <= 1) && history.windows(2).all(|w| w[0].parents == [w[1].id.clone()]);
         (history.into_iter().map(|r| r.message).collect(), straight)
     }
@@ -312,7 +314,7 @@ fn fold_drafts_into_one_revision() {
     let status = model::status(&ok(a.repo.scan_status(), "status")).unwrap();
     assert!(status.files.iter().all(|f| f.directory), "{:?}", status.files);
     // The folded revision carries exactly the group's net changes.
-    let folded = model::history(&a.repo.history("main", 2))[1].id.clone();
+    let folded = model::history(&ok(a.repo.history("main", 2), "history"))[1].id.clone();
     let mut files: Vec<String> = model::delta_files(&ok(a.repo.changes(&folded), "changes")).into_iter().filter(|f| !f.directory).map(|f| format!("{} {}", f.action, f.path)).collect();
     files.sort();
     assert_eq!(files, ["add c.txt", "delete b.bin", "modify a.txt"]);

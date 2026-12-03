@@ -35,7 +35,11 @@ impl Repository {
     /// head is not mine; offline, `incoming` is empty and drafts are told by revision number.
     pub fn stack(&self) -> Result<Stack, String> {
         let status = model::status(&self.status()).ok_or("status returned nothing")?;
-        let local = model::history(&self.history(&status.branch_name, DEPTH));
+        let local_result = self.history(&status.branch_name, DEPTH);
+        if !local_result.ok() {
+            return Err(local_result.error);
+        }
+        let local = model::history(&local_result);
         let remote_head = status.remote_revision.clone();
         if remote_head.is_empty() || remote_head == status.revision {
             return Ok(Stack { drafts: Vec::new(), fork: None, incoming: Vec::new(), remote_head });
