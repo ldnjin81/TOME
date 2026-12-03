@@ -142,14 +142,17 @@ const tabs = () => document.querySelectorAll('[role="tab"]');
 const ready = () => setTimeout(() => (document.title = 'ready'), 600);
 window.addEventListener('load', () => {
   if (screen === 'update') when(() => document.querySelector('.update-banner'), ready);
-  else if (screen === 'branches') when(() => tabs()[1], (t) => { t.click(); when(() => document.querySelector('.explorer-node'), ready); });
-  else if (screen === 'changes') when(() => tabs()[2], (t) => { t.click(); ready(); });
-  else if (screen === 'audit') when(() => tabs()[2], (t) => { t.click(); when(() => document.querySelector('.file-row'), (row) => {
+  else if (screen === 'branches') when(() => tabs()[2], (t) => { t.click(); when(() => document.querySelector('.explorer-node'), ready); });
+  else if (screen === 'changes') when(() => tabs()[3], (t) => { t.click(); ready(); });
+  else if (screen === 'audit') when(() => tabs()[3], (t) => { t.click(); when(() => document.querySelector('.file-row'), (row) => {
     row.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, clientX: 400, clientY: 200 }));
     when(() => [...document.querySelectorAll('button')].find((b) => /파일 기록|File history/.test(b.textContent) && !b.closest('dialog')), (item) => { item.click();
       when(() => [...document.querySelectorAll('dialog[open] [role="tab"]')][1], (tab) => { tab.click(); ready(); }); }); }); });
   else if (screen === 'login') when(() => document.querySelector('.setup-dialog .auth-panel button:not(:disabled)'), b => { b.click(); when(() => document.querySelector('.auth-pending .mono'), ready); });
-  else if (screen === 'locks') when(() => tabs()[3], (t) => { t.click(); ready(); });
+  else if (screen === 'locks') when(() => tabs()[4], (t) => { t.click(); ready(); });
+  else if (screen === 'branchmenu') when(() => document.querySelector('button.branch-pill'), (b) => { b.click(); ready(); });
+  else if (screen === 'repomenu') when(() => document.querySelector('.repo-head:not(:disabled)'), (b) => { b.click(); ready(); });
+  else if (screen === 'me') when(() => document.querySelector('.rail-me:not(:disabled)'), (b) => { b.click(); ready(); });
   else if (screen === 'restack') when(() => document.querySelector('.rev-meta.diverged button.link'), (b) => { b.click(); ready(); });
   else if (screen === 'fold') when(() => document.querySelector('.draft-actions button'), (b) => { b.click(); ready(); });
   else if (screen === 'artist') when(() => [...document.querySelectorAll('.subfolder')].find((x) => x.textContent.includes('Characters')), (d) => {

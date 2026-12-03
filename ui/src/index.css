@@ -768,3 +768,36 @@ audio.sound-player { display: block; width: calc(100% - 8px); }
 
 /* 내 스택의 리비전 표시: 점 대신 Lore 원자 아이콘(시안) */
 .node-glyph { flex: none; display: block; overflow: visible; margin: -2px 0; }
+
+/* ── 3단계: 시안의 두 판 배치 — 위쪽 막대·브랜치 칸 없이, 가운데 머리에서 작업본·브랜치·받기 ── */
+.panes { grid-template-columns: minmax(0, 1fr) 360px; }
+.pane-head { gap: 8px 10px; margin: 0 2px 12px; }
+.head-spacer { flex: 1; }
+.head-menu { position: relative; }
+.repo-head { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; padding: 2px 8px 2px 4px; border: 0; border-radius: var(--r-sm); background: none; color: var(--ink); text-align: left; cursor: pointer; }
+.repo-head:hover:not(:disabled) { background: color-mix(in srgb, var(--ink) 6%, transparent); }
+.repo-name { display: inline-flex; align-items: center; gap: 4px; font-size: 19px; font-weight: 700; letter-spacing: -.01em; line-height: 1.25; }
+.repo-detail { color: var(--muted); font-size: 12px; }
+.repo-detail .ok { color: var(--success, #0f7a57); }
+.caret { color: var(--muted); flex: none; }
+button.branch-pill { cursor: pointer; color: var(--ink); gap: 6px; padding: 6px 10px 6px 12px; }
+button.branch-pill:hover { border-color: color-mix(in srgb, var(--ink) 22%, transparent); }
+.head-pop { position: absolute; left: 0; right: auto; top: calc(100% + 6px); z-index: 25; min-width: 300px; max-width: 460px; max-height: min(520px, 70vh); overflow: auto; padding: 6px; }
+.menu-main { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
+.menu-item .menu-tag.mono { max-width: 55%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; direction: rtl; }
+.branch-pop ul { list-style: none; margin: 0; padding: 0; }
+.branch-row { position: relative; display: flex; align-items: center; }
+.branch-row > .menu-item { flex: 1; min-width: 0; }
+.branch-row.shown > .menu-item { background: var(--accent-soft); }
+.branch-row-actions { display: none; gap: 4px; padding-right: 4px; }
+.branch-row:hover .branch-row-actions, .branch-row:focus-within .branch-row-actions { display: flex; }
+.sync-btn { display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border: 0; border-radius: 999px; background: var(--accent); color: var(--on-accent); font-weight: 600; cursor: pointer; }
+.sync-btn:disabled { background: color-mix(in srgb, var(--ink) 8%, transparent); color: var(--muted); opacity: 1; }
+.sync-btn .count { min-width: 20px; padding: 0 6px; border-radius: 999px; background: color-mix(in srgb, var(--on-accent) 25%, transparent); font-size: 12px; text-align: center; font-variant-numeric: tabular-nums; }
+
+/* 레일 아바타에서 여는 신원·로그인 */
+.rail-me-anchor { position: relative; }
+.me-pop { position: absolute; left: calc(100% + 14px); right: auto; top: auto; bottom: -4px; z-index: 30; width: 300px; padding: 12px 14px; }
+.me-pop[hidden] { display: none; }
+.me-panel h2 { margin: 0 0 6px; font-size: 13px; }
+.me-panel p { margin: 4px 0; }

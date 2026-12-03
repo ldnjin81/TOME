@@ -2,7 +2,8 @@
  * The icon rail on the left edge: the screen tabs (a vertical tablist), settings and who you are.
  * Icons are 20px line drawings (1.5px stroke) except the branch icon, which is EDS's.
  */
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
+import { useDismiss } from './HeadMenus';
 import { EdsIcon } from './icons/eds';
 import { t } from './i18n';
 
@@ -33,9 +34,13 @@ type Props = {
   me: string;
   settingsDisabled: boolean;
   onSettings: () => void;
+  /** Who I am and the login, shown from the avatar. Always mounted: it reports the auth state. */
+  mePanel: ReactNode;
 };
 
-export default function Rail({ tabs, tab, disabled, counts, onTab, me, settingsDisabled, onSettings }: Props) {
+export default function Rail({ tabs, tab, disabled, counts, onTab, me, settingsDisabled, onSettings, mePanel }: Props) {
+  const [open, setOpen] = useState(false);
+  const box = useDismiss(open, () => setOpen(false));
   return (
     <nav className="rail" aria-label={t('화면')}>
       {/* TOME 로고(docs/logo/tome-icon.svg)의 선만, 글자색으로. 판을 두면 선택된 레일 버튼과 헷갈린다. */}
@@ -56,9 +61,13 @@ export default function Rail({ tabs, tab, disabled, counts, onTab, me, settingsD
       </div>
       <div className="rail-foot">
         <button className="rail-btn" onClick={onSettings} disabled={settingsDisabled} aria-label={t('설정')} title={t('설정')}>{gear}</button>
-        <button className="rail-me" onClick={onSettings} disabled={settingsDisabled} title={me ? t('나: {name}', { name: me }) : t('신원')} aria-label={me ? t('나: {name}', { name: me }) : t('신원')}>
-          {(me || '?').slice(0, 2).toUpperCase()}
-        </button>
+<div className="rail-me-anchor" ref={box}>
+          <button className="rail-me" onClick={() => setOpen(!open)} aria-expanded={open} aria-haspopup="dialog" disabled={!mePanel}
+            title={me ? t('나: {name}', { name: me }) : t('신원')} aria-label={me ? t('나: {name}', { name: me }) : t('신원')}>
+            {(me || '?').slice(0, 2).toUpperCase()}
+          </button>
+          <div className="menu me-pop" hidden={!open}>{mePanel}</div>
+        </div>
       </div>
     </nav>
   );

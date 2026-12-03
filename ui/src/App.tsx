@@ -1,5 +1,6 @@
 import { t, setLanguage, useLanguage, getLocale } from './i18n';
 import Rail from './Rail';
+import { BranchMenu, RepoMenu } from './HeadMenus';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
@@ -8,10 +9,10 @@ import { ContextMenu, OutputPanel, RunDialog, ToolManager, ToolMenu, toolsFor, t
 import Changes from './Changes';
 import Updater from './Updater';
 import LockBoard from './LockBoard';
-import SetupDialog, { browseFolder } from './SetupDialog';
+import SetupDialog from './SetupDialog';
 import BranchExplorer from './BranchExplorer';
 import type { ExplorerLayout } from './branchExplorerLogic';
-import Smartlog, { branchColor, isDraft, type RestackRequest } from './Smartlog';
+import Smartlog, { isDraft, type RestackRequest } from './Smartlog';
 import { FoldDialog, RestackDialog } from './Restack';
 import type { FoldRequest } from './stackLogic';
 import { explainError, needsLogin } from './errors';
@@ -19,7 +20,7 @@ import AuthPanel, { AuthDialog } from './AuthPanel';
 import ViewDialog, { PRESETS } from './ViewDialog';
 import { viewSummary } from './viewLogic';
 import { joinUnder, nestedRootOf } from './nestedLogic';
-import { ARCHIVED_GROUP, archivedOf, lastRevisionOf, switchAction } from './branchExplorerLogic';
+import { archivedOf, lastRevisionOf, switchAction } from './branchExplorerLogic';
 import InstanceDialog from './InstanceDialog';
 import Toasts, { type Toast } from './Toasts';
 import FileHistory from './FileHistory';
@@ -444,15 +445,6 @@ export default function App() {
     }
   }
 
-  async function browse() {
-    try {
-      const picked = await browseFolder(t("작업본 폴더"), path);
-      if (picked) void open(picked);
-    } catch (e) {
-      setError(String(e));
-    }
-  }
-
   const revision = useMemo(
     () => history.find((r) => r.id === selected) ?? graph?.rows.find((row) => row.revision.id === selected)?.revision ?? explorer?.nodes.find((n) => n.revision.id === selected)?.revision ?? null,
     [history, graph, explorer, selected],
@@ -463,19 +455,11 @@ export default function App() {
   const branchList = useMemo(() => orderBranches(branches, status?.branch_name ?? ''), [branches, status?.branch_name]);
   // 보관 브랜치는 브랜치 탐색기가 "보관 브랜치 표시"로 읽어 온 것만 보인다(마지막 리비전도 거기서 찾는다).
   const archivedBranches = useMemo(() => archivedOf(explorer?.lanes ?? []), [explorer]);
-  const collapsed = new Set(settings?.collapsed_branch_groups ?? []);
-  function toggleGroup(group: string) {
-    if (!settings) return;
-    const next = new Set(collapsed);
-    if (next.has(group)) next.delete(group);
-    else next.add(group);
-    void saveSettings({ ...settings, collapsed_branch_groups: [...next].sort() });
-  }
   const changedCount = status ? status.files.filter((f) => !f.directory).length : 0;
-  const artist = settings?.mode === 'artist';
   const screenTabs: [Tab, string][] = [
-    artist ? ['assets', t("에셋")] : ['history', 'Smartlog'],
-    ...(!artist ? [['branches', t("브랜치")] as [Tab, string]] : []),
+    ['history', 'Smartlog'],
+    ['assets', t("에셋")],
+    ['branches', t("브랜치")],
     ['changes', t("변경")],
     ['locks', t("잠금")],
   ];
@@ -630,76 +614,26 @@ export default function App() {
     return actions;
   }
 
-  function renderBranch(b: Branch, label: string) {
-    const current = b.name === status?.branch_name;
-    return (
-      <li key={b.id} className="branch-li">
-        <button className={b.name === branchName ? 'item active' : 'item'} onClick={() => showBranch(b)} title={b.name}>
-          <span className="lane-dot" style={{ background: branchColor(b.id, status?.branch_id ?? '') }} />
-          <span className="name">{label}</span>
-          {current && <span className="badge">{t("현재")}</span>}
-        </button>
-        {!current && (
-          <span className="branch-actions">
-            <button className="ghost small-btn" onClick={() => void switchTo(b.name)} disabled={busy || !!status?.merging} title={t("{p0}로 전환", { p0: b.name })}>
-              {t("전환")}
-            </button>
-            <button className="ghost small-btn" onClick={() => setMergeFrom(b.name)} disabled={busy || !!status?.merging} title={t("{p0}를 현재 브랜치에 병합", { p0: b.name })}>
-              {t("병합")}
-            </button>
-          </span>
-        )}
-      </li>
-    );
-  }
-
   return (
     <div className="app">
-      <Rail tabs={screenTabs} tab={tab} disabled={!overview} onTab={showTab}
+      <Rail tabs={screenTabs} tab={tab} disabled={!overview} onTab={(id) => (id === 'history' || id === 'assets' ? switchMode(id === 'assets' ? 'artist' : 'programmer') : showTab(id))}
         counts={{ changes: changedCount, locks: locks.length }}
-        me={auth?.user?.id || settings?.identity || ''} settingsDisabled={!settings || busy} onSettings={() => setSetup(true)} />
+        me={auth?.user?.id || settings?.identity || ''} settingsDisabled={!settings || busy} onSettings={() => setSetup(true)}
+        mePanel={settings && (
+          <section className="me-panel">
+            <h2>{t("신원")}</h2>
+            <p>{t("나:")} <strong>{auth?.user?.id || settings.identity || t("(없음)")}</strong></p>
+            <AuthPanel path={path.trim()} remoteUrl={path.trim() ? '' : settings.server}
+              onState={setAuth} onChanged={() => { setError(''); if (path.trim()) void open(); }} />
+            <button className="link" onClick={() => setSetup(true)}>{t("바꾸기")}</button>
+            {watch && (
+              <p className="muted small" title={watch.reason}>
+                <span className={watch.on ? 'live-dot on' : 'live-dot'} /> {watch.on ? t("실시간 알림 켜짐") : t("실시간 알림 꺼짐(서버 연결 안 됨)")}
+              </p>
+            )}
+          </section>
+        )} />
       <div className="workspace">
-      <header className="toolbar">
-        <span className="brand">TOME <span className="brand-sub">for Lore</span></span>
-        <form
-          className="open-form"
-          onSubmit={(e) => {
-            e.preventDefault();
-            void open();
-          }}
-        >
-          <label className="visually-hidden" htmlFor="repo-path">{t("작업본 경로")}</label>
-          <input id="repo-path" list="recent-paths" value={path} onChange={(e) => setPath(e.target.value)} placeholder={t("Lore 작업본 경로 (예: C:\\Project\\MyGame)")} spellCheck={false} />
-          <datalist id="recent-paths">
-            {settings?.recent.map((p) => <option key={p} value={p} />)}
-          </datalist>
-          <button type="button" className="ghost" onClick={() => void browse()} disabled={busy}>
-            {t("찾아보기")}
-          </button>
-          <label className="check">
-            <input type="checkbox" checked={offline} onChange={(e) => setOffline(e.target.checked)} />
-            {t("오프라인")}
-          </label>
-          <button type="submit" disabled={busy}>{busy ? t("작업 중…") : t("열기")}</button>
-        </form>
-        <div className="mode-switch" role="radiogroup" aria-label={t("화면 모드")}>
-          {(
-            [
-              ['programmer', t("프로그래머")],
-              ['artist', t("아티스트")],
-            ] as const
-          ).map(([id, label]) => (
-            <button key={id} role="radio" aria-checked={(id === 'artist') === artist} className={(id === 'artist') === artist ? 'active' : ''} onClick={() => switchMode(id)} disabled={!settings}>
-              {label}
-            </button>
-          ))}
-        </div>
-        <ToolMenu set={toolSet} disabled={!settings} onRun={(entry) => startTool(entry, selectionFor({}))} onManage={() => setManaging(true)} />
-        <button className={viewPill && viewPill.kind !== 'all' ? 'view-pill narrowed' : 'view-pill'} onClick={() => void openView()} disabled={!overview || busy} title={t('View 규칙 편집 (.lore/view)')}>
-          {!viewPill ? 'View' : viewPill.kind === 'all' ? t('View: 전체') : viewPill.kind === 'preset' ? t('View: {name}', { name: t(viewPill.name) }) : t('View: 규칙 {count}개', { count: viewPill.count })}
-        </button>
-        <button className="ghost" onClick={() => setInstance(true)} disabled={!overview || busy || !!job} title={t('작업본 이동·삭제')}>{t('작업본')}</button>
-      </header>
 
       {error && <div className="error" role="alert">{explainError(error)}{' '}
         {needsLogin(error) && <button className="link" onClick={() => setLogin(true)}>{t('로그인')}</button>}
@@ -722,94 +656,36 @@ export default function App() {
       )}
 
       <main className="panes">
-        <nav className="pane branches" aria-label={t("브랜치")}>
-          <h2 className="branches-head">
-            {t("브랜치")}
-            <button className="link" onClick={() => setNewBranch(true)} disabled={!overview || busy || !!status?.merging}>
-              {t("+ 새 브랜치")}
-            </button>
-          </h2>
-          <ul>
-            {branchList.top.map((b) => renderBranch(b, b.name))}
-          </ul>
-          {branchList.groups.map(([group, list]) => {
-            const open = !collapsed.has(group) || list.some((b) => b.name === status?.branch_name);
-            return (
-              <div key={group} className="branch-group">
-                <button className="group-head" onClick={() => toggleGroup(group)} aria-expanded={open} title={open ? t("{p0}/ 접기", { p0: group }) : t("{p0}/ 펼치기", { p0: group })}>
-                  <span className="tree-caret" aria-hidden="true">{open ? '▾' : '▸'}</span>
-                  {group}/ <span className="muted">{list.length}</span>
-                </button>
-                {open && <ul>{list.map((b) => renderBranch(b, b.name.slice(group.length + 1)))}</ul>}
-              </div>
-            );
-          })}
-          {archivedBranches.length > 0 && (
-            <div className="branch-group">
-              <button className="group-head" onClick={() => toggleGroup(ARCHIVED_GROUP)} aria-expanded={!collapsed.has(ARCHIVED_GROUP)} title={t('브랜치 탐색기에서 "보관 브랜치 표시"로 읽은 보관 브랜치')}>
-                <span className="tree-caret" aria-hidden="true">{collapsed.has(ARCHIVED_GROUP) ? '▸' : '▾'}</span>
-                {t('보관 브랜치')} <span className="muted">{archivedBranches.length}</span>
-              </button>
-              {!collapsed.has(ARCHIVED_GROUP) && (
-                <ul>
-                  {archivedBranches.map((b) => (
-                    <li key={b.id} className="branch-li">
-                      <span className="item muted" title={b.name}>
-                        <span className="name">{b.name}</span>
-                      </span>
-                      <span className="branch-actions">
-                        <button className="ghost small-btn" onClick={() => void restoreBranch(b, false)} disabled={busy || offline || !!status?.merging} title={t('{name} 브랜치를 되살립니다(서버에도 반영, 전환하지 않음)', { name: b.name })}>
-                          {restoring === b.id ? t('복원 중…') : t('복원')}
-                        </button>
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-          )}
-          {status && (
-            <section className="working">
-              <h2>{t("작업본")}</h2>
-              <p>
-                {status.branch_name} · r{status.revision_number}
-                {status.local_ahead && <span className="badge ahead">{t("push 대기")}</span>}
-                {status.remote_ahead && <span className="badge behind">{t("새 버전")}</span>}
-              </p>
-              <button className="link" onClick={() => showTab('changes')}>
-                {changedCount ? t("변경 파일 {p0}개", { p0: changedCount }) : t("변경 확인")}
-              </button>
-            </section>
-          )}
-          {settings && (
-            <section className="working identity">
-              <h2>{t("신원")}</h2>
-              <p>
-                {t("나:")} <strong>{auth?.user?.id || settings.identity || t("(없음)")}</strong>
-              </p>
-              <AuthPanel path={path.trim()} remoteUrl={path.trim() ? '' : settings.server}
-                onState={setAuth} onChanged={() => { setError(''); if (path.trim()) void open(); }} />
-              <button className="link" onClick={() => setSetup(true)}>
-                {t("바꾸기")}
-              </button>
-              {watch && (
-                <p className="muted small" title={watch.reason}>
-                  <span className={watch.on ? 'live-dot on' : 'live-dot'} /> {watch.on ? t("실시간 알림 켜짐") : t("실시간 알림 꺼짐(서버 연결 안 됨)")}
-                </p>
-              )}
-            </section>
-          )}
-        </nav>
 
         <section className="pane smartlog">
           <header className="pane-head">
-            <h1>{screenTabs.find(([id]) => id === tab)?.[1]}</h1>
+            <RepoMenu path={path} recent={settings?.recent ?? []} disabled={!settings || busy} offline={offline}
+              onOffline={(next) => { setOffline(next); if (overview) void open(path, next); }}
+              detail={<>
+                {settings?.server ? settings.server.replace(/^lore:\/\//, '') : t("서버 없음")}
+                {overview && <> · {offline ? t("오프라인") : watch?.on ? <span className="ok">{t("접속됨")}</span> : t("연결 안 됨")}</>}
+              </>}
+              onOpen={(p) => void open(p)} onSetup={() => setSetup(true)}
+              onInstance={overview && !job ? () => setInstance(true) : null} />
             {status && (
-              <span className="branch-pill" title={t("작업본")}>
-                {status.branch_name} <span className="muted">· r{status.revision_number}</span>
-                {status.local_ahead && <span className="badge ahead">{t("push 대기")}</span>}
-                {status.remote_ahead && <span className="badge behind">{t("새 버전")}</span>}
-              </span>
+              <BranchMenu status={status} top={branchList.top} groups={branchList.groups} archived={archivedBranches}
+                current={branchName} busy={busy} offline={offline} restoring={restoring ?? ''}
+                onShow={(b) => { showBranch(b); if (tab !== 'history' && tab !== 'branches') switchMode('programmer'); }}
+                onSwitch={(name) => void switchTo(name)} onMerge={setMergeFrom} onNew={() => setNewBranch(true)}
+                onRestore={(b) => void restoreBranch(b, false)} />
+            )}
+            <span className="head-spacer" />
+            <button className={viewPill && viewPill.kind !== 'all' ? 'view-pill narrowed' : 'view-pill'} onClick={() => void openView()} disabled={!overview || busy} title={t('View 규칙 편집 (.lore/view)')}>
+              {!viewPill ? 'View' : viewPill.kind === 'all' ? t('View: 전체') : viewPill.kind === 'preset' ? t('View: {name}', { name: t(viewPill.name) }) : t('View: 규칙 {count}개', { count: viewPill.count })}
+            </button>
+            <ToolMenu set={toolSet} disabled={!settings} onRun={(entry) => startTool(entry, selectionFor({}))} onManage={() => setManaging(true)} />
+            {status && (
+              <button className="sync-btn" onClick={syncJob} disabled={busy || offline || !!job || !status.remote_ahead}
+                title={status.remote_ahead ? t("서버의 새 리비전을 받습니다(sync)") : t("받을 새 리비전이 없습니다")}>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 4v12M6 10l6 6 6-6M5 20h14" /></svg>
+                {t("받기")}
+                {status.remote_ahead && status.remote_number > status.revision_number && <span className="count">{status.remote_number - status.revision_number}</span>}
+              </button>
             )}
           </header>
           {!overview && (
@@ -840,7 +716,7 @@ export default function App() {
               onFold={setFoldReq}
             />
           )}
-          {tab === 'branches' && status && !artist && <BranchExplorer path={path.trim()} offline={offline} status={status} stack={stackInfo} selected={selected} busy={busy} onSelect={setSelected} onData={setExplorer} onNewBranch={() => setNewBranch(true)} onSwitch={switchFromExplorer} restoring={restoring} onRestore={(b) => void restoreBranch(b, false)} />}
+          {tab === 'branches' && status && <BranchExplorer path={path.trim()} offline={offline} status={status} stack={stackInfo} selected={selected} busy={busy} onSelect={setSelected} onData={setExplorer} onNewBranch={() => setNewBranch(true)} onSwitch={switchFromExplorer} restoring={restoring} onRestore={(b) => void restoreBranch(b, false)} />}
           {tab === 'assets' && status && (
             <Assets
               path={path.trim()}
