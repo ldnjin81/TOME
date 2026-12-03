@@ -26,6 +26,8 @@ TOME for Lore(줄여서 TOME)는 Epic Games의 버전 관리 시스템 [Lore](ht
 
 설정은 `%APPDATA%\dev.ldnjin.tome`에 저장됩니다.
 
+릴리스 파일은 이 저장소에서 GitHub Actions가 빌드합니다. [코드 서명 정책(Code signing policy)](docs/code-signing-policy.md)에 개인정보 처리도 적어 두었습니다.
+
 ## 소스에서 빌드
 
 ```sh

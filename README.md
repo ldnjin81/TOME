@@ -26,6 +26,8 @@ Also: P4V-style custom tools on files and revisions, long operations (clone, syn
 
 Settings are kept in `%APPDATA%\dev.ldnjin.tome`.
 
+Releases are built by GitHub Actions from this repository; see the [code signing policy](docs/code-signing-policy.md) (privacy included).
+
 ## Build from source
 
 ```sh

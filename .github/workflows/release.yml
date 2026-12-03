@@ -89,4 +89,4 @@ jobs:
         run: |
           gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --draft \
             --title "TOME ${{ needs.windows.outputs.version }}" \
-            --notes "Built by GitHub Actions run ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}."
+            --notes "Built by GitHub Actions run ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}. Code signing policy: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/blob/main/docs/code-signing-policy.md"
