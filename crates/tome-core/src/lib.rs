@@ -647,6 +647,24 @@ impl Repository {
         call(interface::lore_lock_file_release_async, &self.globals(), &args)
     }
 
+    /// Adds `file` (relative to the working copy, `/`-separated) to `.loreignore` at the working
+    /// copy's root as an anchored line, `/<file>`, unless that line is there already. Returns whether
+    /// it added the line. Lore stops listing an ignored file that it does not track; a tracked file
+    /// stays tracked.
+    pub fn add_to_ignore(&self, file: &str) -> std::io::Result<bool> {
+        let line = ignore_line(file).ok_or_else(|| std::io::Error::new(std::io::ErrorKind::InvalidInput, "not a path inside the working copy"))?;
+        let at = std::path::Path::new(&self.path).join(".loreignore");
+        let text = match std::fs::read_to_string(&at) {
+            Ok(text) => text,
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => String::new(),
+            Err(e) => return Err(e),
+        };
+        match with_ignore_line(&text, &line) {
+            Some(next) => std::fs::write(&at, next).map(|()| true),
+            None => Ok(false),
+        }
+    }
+
     /// The `.lore/view` lines. A plain glob EXCLUDES paths and a `!glob` includes them again
     /// (e.g. `/*` then `!/Source/` keeps only Source). Empty: everything is materialized.
     pub fn view(&self) -> Vec<String> {
@@ -845,9 +863,61 @@ fn strings(items: &[String]) -> interface::LoreArray_lore_string {
     interface::LoreArray_lore_string::from_vec(items.iter().map(|s| LoreString::from_bytes(s.as_bytes())).collect())
 }
 
+
+/// The `.loreignore` line for one working-copy path: anchored at the root, with the characters
+/// that would start a comment or a negation, or act as a glob, escaped. `None` for a path that
+/// leaves the working copy or names Lore's own folder.
+fn ignore_line(file: &str) -> Option<String> {
+    let file = file.trim_matches('/');
+    let parts: Vec<&str> = file.split('/').collect();
+    if file.is_empty() || parts.iter().any(|p| p.is_empty() || *p == "." || *p == "..") || parts[0] == ".lore" || file.contains('\\') {
+        return None;
+    }
+    let mut line = String::from("/");
+    for c in file.chars() {
+        if matches!(c, '*' | '?' | '[' | ']' | '!' | '#') {
+            line.push('\\');
+        }
+        line.push(c);
+    }
+    Some(line)
+}
+
+/// `text` with `line` appended on its own line, or `None` when `text` already has it.
+fn with_ignore_line(text: &str, line: &str) -> Option<String> {
+    if text.lines().any(|l| l.trim_end() == line) {
+        return None;
+    }
+    let mut next = text.to_string();
+    if !next.is_empty() && !next.ends_with('\n') {
+        next.push('\n');
+    }
+    next.push_str(line);
+    next.push('\n');
+    Some(next)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn ignore_lines_are_anchored_and_escaped() {
+        assert_eq!(ignore_line("Saved/Logs/run.log").as_deref(), Some("/Saved/Logs/run.log"));
+        assert_eq!(ignore_line("/Build/").as_deref(), Some("/Build"));
+        assert_eq!(ignore_line("Art/#draft [v2]*.psd").as_deref(), Some("/Art/\\#draft \\[v2\\]\\*.psd"));
+        for bad in ["", "/", "../x", "a/../b", "a//b", ".lore/view", "a\\b"] {
+            assert_eq!(ignore_line(bad), None, "{bad}");
+        }
+    }
+
+    #[test]
+    fn ignore_line_is_added_once_on_its_own_line() {
+        assert_eq!(with_ignore_line("", "/a").as_deref(), Some("/a\n"));
+        assert_eq!(with_ignore_line("*.tmp", "/a").as_deref(), Some("*.tmp\n/a\n"));
+        assert_eq!(with_ignore_line("*.tmp\n/a\n", "/a"), None);
+        assert_eq!(with_ignore_line("/a  \n", "/a"), None);
+    }
 
     fn branch(id: &str, name: &str, archived: bool) -> model::Branch {
         model::Branch { id: id.into(), name: name.into(), latest: String::new(), current: false, archived, creator: String::new(), created: 0 }

@@ -613,7 +613,18 @@ export default function App() {
 
   /** 파일 하나를 우클릭했을 때 사용자 도구 위에 붙는 동작. */
   function fileActions(file: string) {
-    const actions = [{ label: t("파일 기록"), run: () => setHistoryOf(file) }];
+    const actions = [
+      { label: t("파일 기록"), run: () => setHistoryOf(file) },
+      { label: /Mac/.test(navigator.userAgent) ? t("Finder에서 보기") : t("탐색기에서 보기"), run: () => { invoke('reveal_file', { path: path.trim(), file }).catch((e) => setError(String(e))); } },
+    ];
+    // 아직 추적하지 않는 새 파일만: 추적 중인 파일은 무시 목록에 넣어도 계속 추적된다.
+    const entry = status?.files.find((f) => f.path === file);
+    if (entry && entry.action === 'add' && !entry.staged) {
+      actions.push({ label: t("무시 목록에 추가(.loreignore)"), run: () => void run<boolean>('add_to_ignore', { file }, (added) => {
+        if (!added) setError(t("이미 .loreignore에 있습니다: {file}", { file }));
+        void run<Status>('working_status', { offline: true }, setStatus);
+      }) });
+    }
     const root = nestedRootOf(file, nested);
     if (root) actions.unshift({ label: t('저장소로 열기'), run: () => openNested(root) });
     return actions;

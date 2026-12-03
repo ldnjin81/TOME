@@ -109,3 +109,34 @@ fn commit_push_lock_and_view() {
     assert_eq!(std::fs::read(copy.join("Content/Hero.uasset")).unwrap(), b"asset v1");
     std::fs::remove_dir_all(&copy).ok();
 }
+
+#[test]
+fn add_to_ignore_hides_a_new_file() {
+    let Some(server) = server() else {
+        eprintln!("skipped: TOME_TEST_SERVER is not set");
+        return;
+    };
+    let dir = temp_dir("ignore");
+    let stamp = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_millis();
+    let mut repo = Repository::open(dir.to_string_lossy().to_string());
+    repo.identity = "tome-tester".into();
+    ok(repo.create(&format!("{server}/tome-ignore-{stamp}")), "create");
+
+    std::fs::create_dir_all(dir.join("Saved/Logs")).unwrap();
+    std::fs::write(dir.join("Saved/Logs/run [1].log"), b"log").unwrap();
+    std::fs::write(dir.join("keep.txt"), b"keep").unwrap();
+    let listed = |repo: &Repository| -> Vec<String> {
+        let status = model::status(&ok(repo.scan_status(), "scan")).unwrap();
+        let mut paths: Vec<String> = status.files.iter().filter(|f| !f.directory).map(|f| f.path.clone()).collect();
+        paths.sort();
+        paths
+    };
+    assert_eq!(listed(&repo), ["Saved/Logs/run [1].log", "keep.txt"]);
+
+    // The escaped, anchored line matches the file with brackets in its name, and only it.
+    assert!(repo.add_to_ignore("Saved/Logs/run [1].log").unwrap());
+    assert!(!repo.add_to_ignore("Saved/Logs/run [1].log").unwrap(), "a second add changes nothing");
+    let listed_now = listed(&repo);
+    assert!(listed_now.iter().all(|p| p != "Saved/Logs/run [1].log"), "{listed_now:?}");
+    assert!(listed_now.contains(&"keep.txt".to_string()), "{listed_now:?}");
+}

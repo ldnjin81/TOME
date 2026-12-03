@@ -1,4 +1,8 @@
 export const dictionary = {
+  "Finder에서 보기": {"ko": "Finder에서 보기", "en": "Show in Finder"},
+  "탐색기에서 보기": {"ko": "탐색기에서 보기", "en": "Show in Explorer"},
+  "무시 목록에 추가(.loreignore)": {"ko": "무시 목록에 추가(.loreignore)", "en": "Add to ignore list (.loreignore)"},
+  "이미 .loreignore에 있습니다: {file}": {"ko": "이미 .loreignore에 있습니다: {file}", "en": "Already in .loreignore: {file}"},
   "화면": {"ko": "화면", "en": "Screens"},
   "나: {name}": {"ko": "나: {name}", "en": "Me: {name}"},
   "로그아웃했습니다. 열린 연결까지 정리하려고 앱을 다시 시작합니다…": {"ko": "로그아웃했습니다. 열린 연결까지 정리하려고 앱을 다시 시작합니다…", "en": "Logged out. Restarting the app to close open connections\u2026"},

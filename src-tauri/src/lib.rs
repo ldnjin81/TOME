@@ -163,6 +163,48 @@ async fn read_view(path: String) -> Result<Vec<String>, String> {
     blocking(move || Ok(Repository::open(path).view())).await
 }
 
+/// Adds a working-copy file to `.loreignore`; `false` when it was listed already.
+#[tauri::command]
+async fn add_to_ignore(path: String, file: String) -> Result<Done<bool>, String> {
+    blocking(move || {
+        let added = Repository::open(path).add_to_ignore(&file).map_err(|e| e.to_string())?;
+        Ok(Done { value: added, commands: vec!["edit .loreignore".to_string()] })
+    })
+    .await
+}
+
+/// Shows a working-copy file in Explorer (Finder on macOS) with the file selected; a file that
+/// is gone opens its folder instead.
+#[tauri::command]
+fn reveal_file(path: String, file: String) -> Result<(), String> {
+    let root = std::path::Path::new(&path);
+    if file.split(['/', '\\']).any(|p| p == "..") {
+        return Err("not a path inside the working copy".into());
+    }
+    let mut target = root.join(file.trim_start_matches('/'));
+    while !target.exists() && target != root {
+        if !target.pop() { break; }
+    }
+    let selected = target.is_file();
+    #[cfg(target_os = "windows")]
+    let mut command = {
+        use std::os::windows::process::CommandExt;
+        let shown = target.to_string_lossy().replace('/', "\\");
+        let mut c = std::process::Command::new("explorer.exe");
+        if selected { c.raw_arg(format!("/select,\"{shown}\"")); } else { c.arg(shown); }
+        c
+    };
+    #[cfg(target_os = "macos")]
+    let mut command = { let mut c = std::process::Command::new("open"); if selected { c.arg("-R"); } c.arg(&target); c };
+    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
+    let mut command = {
+        let mut c = std::process::Command::new("xdg-open");
+        c.arg(if selected { target.parent().unwrap_or(root) } else { &target });
+        c
+    };
+    command.spawn().map(|_| ()).map_err(|e| e.to_string())
+}
+
 /// Writes `.lore/view` and makes the working files match it.
 #[tauri::command]
 async fn apply_view(path: String, lines: Vec<String>) -> Result<Done<ViewChange>, String> {
@@ -966,6 +1008,8 @@ pub fn run() {
             lock_board,
             lock_files,
             read_view,
+            add_to_ignore,
+            reveal_file,
             apply_view,
             list_repositories,
             graph,
