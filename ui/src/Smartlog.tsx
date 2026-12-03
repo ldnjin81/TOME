@@ -14,6 +14,18 @@ interface Cell {
   bottom?: Line;
 }
 
+/** A revision on a lane: the Lore mark (EDS), as in the full graph. A draft (not pushed) is faint
+ * in a dashed ring; the working copy's revision is drawn larger. */
+function NodeGlyph({ node }: { node: 'public' | 'draft' | 'head' }) {
+  const r = node === 'head' ? 8 : 7;
+  const size = 2 * r + 4;
+  return (
+    <svg className={`node-glyph ${node}`} width={size} height={size} viewBox={`${-size / 2} ${-size / 2} ${size} ${size}`}>
+      <RevisionGlyph r={r} color={node === 'public' ? 'var(--muted)' : 'var(--accent)'} draft={node === 'draft'} backdrop="transparent" />
+    </svg>
+  );
+}
+
 /** Two lane columns: 0 = the branch's public history, 1 = my stack on top of it. `join` curves
  * lane 1 into this row's node: from above (`stack`, the base of my stack) or from below (`merge`,
  * the second parent of a merge). */
@@ -25,7 +37,7 @@ function Lanes({ cells, join }: { cells: [Cell, Cell]; join?: 'stack' | 'merge' 
         cell.node ? (
           <span key={i} className="lane">
             <span className={`seg top ${cell.top ?? 'none'}`} />
-            <span className={`dot ${cell.node}`} />
+            {cell.node === 'wip' ? <span className="dot wip" /> : <NodeGlyph node={cell.node} />}
             <span className={`seg ${cell.bottom ?? 'none'}`} />
           </span>
         ) : (

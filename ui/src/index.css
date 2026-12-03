@@ -768,3 +768,6 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 /* 아티스트 모드: 원본 소리 재생 */
 .sound-player { margin: 0 4px 12px; }
 audio.sound-player { display: block; width: calc(100% - 8px); }
+
+/* 내 스택의 리비전 표시: 점 대신 Lore 원자 아이콘(시안) */
+.node-glyph { flex: none; display: block; overflow: visible; margin: -2px 0; }
