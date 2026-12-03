@@ -1,25 +1,45 @@
+/* Dr UI 디자인 언어 글라스 스타일의 정적 변형. 실시간 흐림(backdrop-filter)은 쓰지 않는다:
+   바탕의 흐린 색 덩어리는 그라데이션으로 한 번만 칠하고, 판은 반투명 채움 + 1px 윤곽 + 윗면 반사광 + 그림자로 띄운다. */
 :root {
-  --public-line: #b7beb9;
-  --wip: #8a6fd1;
-  --ground: #f4f5f2;
+  --ground: #eef1f6;
+  --backdrop-a: #c7d6ff;
+  --backdrop-b: #ffd6c2;
+  --backdrop-c: #d4efe2;
+  --pane: rgb(255 255 255 / .74);
   --surface: #ffffff;
-  --ink: #1d2320;
-  --muted: #5d6762;
-  --line: #d8ddd9;
-  --accent: #2f6f5e;
-  --accent-soft: #e2efe9;
-  --ahead: #9a5b00;
-  --behind: #1f5fa8;
-  --conflict: #b0413e;
-  --thumb-ground: #e9ece8;
+  --stroke: rgb(255 255 255 / .8);
+  --highlight: rgb(255 255 255 / .95);
+  --ink: #14161c;
+  --muted: #555c69;
+  --line: rgb(20 24 34 / .1);
+  --accent: #2563eb;
+  --on-accent: #ffffff;
+  --accent-soft: rgb(37 99 235 / .11);
+  --chip: #16181e;
+  --on-chip: #ffffff;
+  --focus: #2563eb;
+  --public-line: #a9b0bd;
+  --wip: #7c3aed;
+  --ahead: #9a5800;
+  --behind: #1d5fc4;
+  --conflict: #c2362b;
+  --thumb-ground: rgb(20 24 34 / .05);
   --tone-map: #dfe8df;
   --tone-blueprint: #dce6f3;
   --tone-sound: #efe4f3;
   --tone-anim: #f5e9d8;
   --tone-material: #e6efe2;
   --tone-data: #ecebe4;
+  --scrim: rgb(14 18 28 / .32);
+  --shadow-pane: inset 0 1px 0 var(--highlight), 0 16px 44px -18px rgb(24 32 56 / .28);
+  --shadow-float: inset 0 1px 0 var(--highlight), 0 18px 50px -14px rgb(24 32 56 / .4);
+  --shadow-chip: 0 4px 12px -4px rgb(22 24 30 / .45);
+  --r-sm: 10px;
+  --r-md: 14px;
+  --r-lg: 20px;
+  --r-xl: 24px;
   color-scheme: light;
-  font-family: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+  font-family: "Pretendard Variable", "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
   font-size: 14px;
   color: var(--ink);
   background: var(--ground);
@@ -27,25 +47,39 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --ground: #151917;
-    --surface: #1c211f;
-    --ink: #e2e8e4;
-    --muted: #97a39d;
-    --line: #2d3532;
-    --accent: #6fbfa6;
-    --accent-soft: #233a33;
-    --ahead: #e3a64b;
+    --ground: #0d1016;
+    --backdrop-a: #1c2b4d;
+    --backdrop-b: #40222b;
+    --backdrop-c: #11322b;
+    --pane: rgb(30 33 40 / .7);
+    --surface: #1a1d24;
+    --stroke: rgb(255 255 255 / .09);
+    --highlight: rgb(255 255 255 / .12);
+    --ink: #f2f4f8;
+    --muted: #a7aebb;
+    --line: rgb(255 255 255 / .09);
+    --accent: #6ea0ff;
+    --on-accent: #0b1430;
+    --accent-soft: rgb(110 160 255 / .16);
+    --chip: #f2f4f8;
+    --on-chip: #16181e;
+    --focus: #6ea0ff;
+    --public-line: #5b6271;
+    --wip: #b79cff;
+    --ahead: #f5b14c;
     --behind: #7fb2ec;
-    --public-line: #46504b;
-    --wip: #b49cf0;
-    --conflict: #e0807b;
-    --thumb-ground: #232926;
+    --conflict: #ff7a6e;
+    --thumb-ground: rgb(255 255 255 / .05);
     --tone-map: #24302a;
     --tone-blueprint: #1f2b3a;
     --tone-sound: #2e2535;
     --tone-anim: #352c20;
     --tone-material: #24301f;
     --tone-data: #2a2a25;
+    --scrim: rgb(0 0 0 / .5);
+    --shadow-pane: inset 0 1px 0 var(--highlight), 0 20px 56px -18px rgb(0 0 0 / .7);
+    --shadow-float: inset 0 1px 0 var(--highlight), 0 20px 56px -14px rgb(0 0 0 / .8);
+    --shadow-chip: 0 4px 14px -4px rgb(0 0 0 / .6);
     color-scheme: dark;
   }
 }
@@ -64,7 +98,7 @@ button { font: inherit; color: inherit; }
 .brand-sub { font-weight: 500; letter-spacing: 0.02em; color: var(--muted); margin-left: 4px; }
 .open-form { display: flex; flex: 1; gap: 10px; align-items: center; }
 .open-form input[type="text"], .open-form input:not([type]) { flex: 1; padding: 7px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--ground); color: var(--ink); }
-.open-form button[type="submit"] { padding: 7px 14px; border: 0; border-radius: 6px; background: var(--accent); color: #fff; cursor: pointer; }
+.open-form button[type="submit"] { padding: 7px 14px; border: 0; border-radius: 6px; background: var(--accent); color: var(--on-accent); cursor: pointer; }
 .open-form button[type="submit"]:disabled { opacity: 0.6; cursor: default; }
 .check { display: flex; gap: 6px; align-items: center; color: var(--muted); }
 
@@ -101,7 +135,7 @@ button { font: inherit; color: inherit; }
 .toolbar > .ghost { flex: none; }
 .ghost { padding: 6px 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); cursor: pointer; }
 .ghost:hover:not(:disabled) { border-color: var(--accent); }
-.primary { padding: 7px 14px; border: 1px solid var(--accent); border-radius: 6px; background: var(--accent); color: #fff; cursor: pointer; }
+.primary { padding: 7px 14px; border: 1px solid var(--accent); border-radius: 6px; background: var(--accent); color: var(--on-accent); cursor: pointer; }
 .primary.outline { background: transparent; color: var(--accent); }
 .link { padding: 0; border: 0; background: none; color: var(--accent); cursor: pointer; font-size: 12.5px; }
 button:disabled { opacity: 0.55; cursor: default; }
@@ -120,10 +154,10 @@ button:disabled { opacity: 0.55; cursor: default; }
 .file-path { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .action { font-size: 11.5px; color: var(--muted); }
 .action.add { color: var(--accent); }
-.action.delete { color: #b0413e; }
+.action.delete { color: var(--conflict); }
 .action.modify { color: var(--ahead); }
 .move { color: var(--muted); text-align: center; }
-.badge.conflict { color: #b0413e; background: transparent; border: 1px solid #b0413e; }
+.badge.conflict { color: var(--conflict); background: transparent; border: 1px solid var(--conflict); }
 .commit-box { display: grid; gap: 6px; margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--line); }
 .commit-box label, .lock-form label { color: var(--muted); font-size: 12.5px; }
 .commit-box textarea, .lock-form input, .view-dialog textarea { width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--ground); color: var(--ink); font: inherit; resize: vertical; }
@@ -218,10 +252,10 @@ button.lrow:hover { background: var(--accent-soft); }
 .repo-list { list-style: none; margin: 0; padding: 4px; max-height: 160px; overflow: auto; border: 1px solid var(--line); border-radius: 6px; }
 .repo { display: block; width: 100%; padding: 6px 8px; border: 0; border-radius: 4px; background: none; text-align: left; cursor: pointer; font-family: "JetBrains Mono", "Menlo", "Consolas", monospace; font-size: 12.5px; }
 .repo:hover { background: var(--accent-soft); }
-.repo.active { background: var(--accent); color: #fff; }
+.repo.active { background: var(--accent); color: var(--on-accent); }
 .ok-line { margin: 0; color: var(--accent); font-size: 12.5px; }
 .busy-line { margin: 4px 0; color: var(--muted); }
-.error-line { margin: 4px 0; color: #b0413e; overflow-wrap: anywhere; }
+.error-line { margin: 4px 0; color: var(--conflict); overflow-wrap: anywhere; }
 .target { margin: 2px 0 0; overflow-wrap: anywhere; }
 
 /* Full graph: one SVG per row, lanes from tome-core's layout. */
@@ -258,7 +292,7 @@ button.lrow:hover { background: var(--accent-soft); }
 .output-panel { border-top: 1px solid var(--line); background: var(--surface); }
 .output-panel header { display: flex; align-items: center; gap: 12px; padding: 6px 16px; }
 .out-status { color: var(--accent); font-size: 12.5px; }
-.out-status.bad { color: #b0413e; }
+.out-status.bad { color: var(--conflict); }
 .out-command { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
 .small-btn { padding: 3px 10px; font-size: 12px; }
 .out-text { max-height: 200px; margin: 0; padding: 8px 16px 10px; overflow: auto; white-space: pre-wrap; font-family: "JetBrains Mono", "Menlo", "Consolas", monospace; font-size: 12px; }
@@ -274,7 +308,7 @@ button.lrow:hover { background: var(--accent-soft); }
 .tm-list ul { flex: 1; overflow: auto; list-style: none; margin: 0; padding: 0; }
 .tm-item { display: block; width: 100%; padding: 6px 8px; border: 0; border-radius: 5px; background: none; text-align: left; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tm-item:hover { background: var(--accent-soft); }
-.tm-item.active { background: var(--accent); color: #fff; }
+.tm-item.active { background: var(--accent); color: var(--on-accent); }
 .tm-list-buttons { display: flex; gap: 6px; padding-top: 8px; }
 .tm-list-buttons .ghost { padding: 5px 9px; font-size: 12.5px; }
 .tm-form { min-height: 0; overflow: auto; padding-right: 4px; }
@@ -298,12 +332,12 @@ button.lrow:hover { background: var(--accent-soft); }
 .df.active { background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); }
 .act { flex: none; width: 16px; font-family: "JetBrains Mono", "Menlo", "Consolas", monospace; font-weight: 700; color: var(--muted); text-align: center; }
 .act.add { color: var(--accent); }
-.act.delete { color: #b0413e; }
+.act.delete { color: var(--conflict); }
 .act.modify { color: var(--ahead); }
 .df-path { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; direction: rtl; text-align: left; }
 .df-n { flex: none; font-size: 11.5px; font-variant-numeric: tabular-nums; }
 .plus { color: var(--accent); }
-.minus { color: #b0413e; }
+.minus { color: var(--conflict); }
 .file-li { display: flex; align-items: center; }
 .file-li .file-row { flex: 1; min-width: 0; }
 .diff-btn { flex: none; padding: 2px 8px; border: 1px solid var(--line); border-radius: 5px; background: none; color: var(--muted); font-size: 11.5px; cursor: pointer; }
@@ -321,7 +355,7 @@ button.lrow:hover { background: var(--accent-soft); }
 .patch { flex: 1; margin: 0; padding: 8px 0; overflow: auto; border-radius: 6px; background: var(--ground); font-family: "JetBrains Mono", "Menlo", "Consolas", monospace; font-size: 12.5px; line-height: 1.45; }
 .pl { display: block; padding: 0 12px; white-space: pre; }
 .pl.add { background: color-mix(in srgb, var(--accent) 16%, transparent); }
-.pl.del { background: color-mix(in srgb, #b0413e 16%, transparent); }
+.pl.del { background: color-mix(in srgb, var(--conflict) 16%, transparent); }
 .pl.hunk { color: var(--behind); }
 .pl.head, .pl.meta { color: var(--muted); }
 
@@ -337,18 +371,18 @@ button.lrow:hover { background: var(--accent-soft); }
 .merge-preview { margin: 8px 0; }
 .merge-files { list-style: none; margin: 4px 0 0; padding: 4px 6px; max-height: 180px; overflow: auto; border: 1px solid var(--line); border-radius: 6px; font-size: 12px; }
 .merge-files li { display: flex; gap: 8px; padding: 1px 0; }
-.merge-files li.conflict { color: #b0413e; }
+.merge-files li.conflict { color: var(--conflict); }
 .merge-action { flex: 0 0 3.5em; color: var(--muted, inherit); }
 .merge-files li.conflict .merge-action { color: inherit; font-weight: 600; }
 .small-dialog p { margin: 0 0 12px; line-height: 1.5; }
 .merge-bar { padding: 7px 16px; background: color-mix(in srgb, var(--behind) 14%, var(--surface)); border-bottom: 1px solid var(--behind); }
 .conflicts { margin: 0 0 12px; padding: 10px 12px; border: 1px solid var(--behind); border-radius: 8px; }
 .conflicts h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; font-size: 13px; }
-.conflicts h3 .danger { margin-left: auto; color: #b0413e; }
-.tag.conflict-tag { color: #b0413e; border-color: #b0413e; background: transparent; }
+.conflicts h3 .danger { margin-left: auto; color: var(--conflict); }
+.tag.conflict-tag { color: var(--conflict); border-color: var(--conflict); background: transparent; }
 .conflict-row { display: flex; align-items: center; gap: 8px; padding: 4px 0; border-top: 1px solid var(--line); }
 .cstate { flex: none; width: 62px; font-size: 11.5px; color: var(--accent); }
-.cstate.open { color: #b0413e; font-weight: 600; }
+.cstate.open { color: var(--conflict); font-weight: 600; }
 .conflict-row .file-path { flex: 1; min-width: 0; }
 .conflict-actions { display: flex; gap: 4px; flex: none; }
 .all-buttons { display: flex; gap: 14px; justify-content: flex-end; margin-top: 6px; }
@@ -443,7 +477,7 @@ button.lrow:hover { background: var(--accent-soft); }
 .ab.change.delete { color: var(--conflict); border-color: var(--conflict); }
 .ab.lock { color: var(--ahead); border-color: var(--ahead); }
 .ab.lock.mine { color: var(--accent); border-color: var(--accent); }
-.ab.conflict { color: #fff; background: var(--conflict); border-color: var(--conflict); }
+.ab.conflict { color: var(--on-accent); background: var(--conflict); border-color: var(--conflict); }
 .asset-name { margin-top: 6px; font-size: 12.5px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .asset-class { font-size: 11.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-height: 1.3em; }
 .asset-details { display: flex; flex-direction: column; }
@@ -454,7 +488,7 @@ button.lrow:hover { background: var(--accent-soft); }
 .asset-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 4px 10px; }
 .asset-actions .primary:disabled { opacity: 0.5; cursor: default; }
 .warn-line { margin: 4px; color: var(--ahead); line-height: 1.5; }
-button.danger { background: #b0413e; border-color: #b0413e; color: #fff; }
+button.danger { background: var(--conflict); border-color: var(--conflict); color: var(--on-accent); }
 button.danger:disabled { opacity: .5; }
 
 /* Restack: dragging drafts, the preview dialog, the conflict panel */
@@ -516,7 +550,7 @@ button.lrow[draggable="true"] { cursor: grab; }
 .smartlog { min-width: 0; }
 .branch-explorer { display: flex; flex-direction: column; height: calc(100% - 46px); min-height: 260px; gap: 10px; }
 .explorer-toolbar, .explorer-filters { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; }
-.explorer-toolbar { padding: 10px; border: 1px solid var(--line); border-radius: 14px; background: color-mix(in srgb, var(--surface) 78%, transparent); backdrop-filter: blur(20px); box-shadow: inset 0 1px 0 color-mix(in srgb, var(--ink) 6%, transparent); }
+.explorer-toolbar { padding: 10px; border: 1px solid var(--line); border-radius: 14px; background: color-mix(in srgb, var(--surface) 78%, transparent); box-shadow: inset 0 1px 0 color-mix(in srgb, var(--ink) 6%, transparent); }
 .explorer-toolbar button { cursor: pointer; padding: 5px 9px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface); }
 .explorer-toolbar button:disabled { opacity: .5; }
 .explorer-toolbar output { min-width: 42px; text-align: center; font-variant-numeric: tabular-nums; }
@@ -549,7 +583,7 @@ button.lrow[draggable="true"] { cursor: grab; }
 .explorer-date-cell { position: absolute; top: 0; height: 100%; display: flex; align-items: center; overflow: clip; white-space: nowrap; border-left: 1px solid var(--line); }
 /* clip은 새 스크롤 컨테이너를 만들지 않아 라벨이 실제 뷰포트에 붙는다. */
 .explorer-date-cell span { position: sticky; left: 0; flex-shrink: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; padding: 0 10px; }
-.explorer-tooltip { position: fixed; z-index: 50; max-width: 290px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: color-mix(in srgb, var(--surface) 90%, transparent); color: var(--ink); backdrop-filter: blur(20px); box-shadow: 0 8px 30px #0002; pointer-events: none; overflow-wrap: anywhere; }
+.explorer-tooltip { position: fixed; z-index: 50; max-width: 290px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: color-mix(in srgb, var(--surface) 90%, transparent); color: var(--ink); box-shadow: 0 8px 30px #0002; pointer-events: none; overflow-wrap: anywhere; }
 .explorer-tooltip div { margin-top: 5px; color: var(--muted); font-size: 12px; }
 .explorer-error { color: var(--conflict); }
 .explorer-warning { color: var(--ahead); font-size: 12px; }
@@ -557,7 +591,7 @@ button.lrow[draggable="true"] { cursor: grab; }
 
 /* 유리 표면 위의 업데이트 알림: 작업 영역을 가리지 않게 우측 하단에 배치한다. */
 .update-toast { position: fixed; right: 20px; bottom: 52px; width: min(470px, calc(100vw - 40px)); z-index: 35; }
-.update-banner { padding: 18px; border: 1px solid rgb(255 255 255 / .25); border-radius: 18px; background: color-mix(in srgb, var(--surface) 82%, transparent); backdrop-filter: blur(24px) saturate(150%); box-shadow: 0 14px 48px rgb(0 0 0 / .3), inset 0 1px 0 rgb(255 255 255 / .15); color: var(--ink); }
+.update-banner { padding: 18px; border: 1px solid rgb(255 255 255 / .25); border-radius: 18px; background: color-mix(in srgb, var(--surface) 82%, transparent); box-shadow: 0 14px 48px rgb(0 0 0 / .3), inset 0 1px 0 rgb(255 255 255 / .15); color: var(--ink); }
 .update-banner strong { display: block; font-size: 15px; }
 .update-banner p { line-height: 1.5; }
 .update-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
@@ -585,3 +619,106 @@ button.lrow[draggable="true"] { cursor: grab; }
 .file-row.static { display: flex; cursor: default; }
 .file-row.static:hover { background: none; }
 .delete-scope { margin: 0 0 6px; padding: 8px 10px; border-radius: 6px; background: var(--accent-soft); }
+
+/* ── Dr UI 표면 층 ─────────────────────────────────────────────────────────────
+   위의 화면별 규칙은 그대로 두고, 창 배치·판·버튼·탭·대화상자의 겉모습만 여기서 덮어쓴다.
+   바탕 그라데이션은 한 번만 칠하고(고정), 판은 반투명 채움으로 그 색을 비친다. */
+body {
+  background:
+    radial-gradient(42% 55% at 6% 8%, var(--backdrop-a), transparent 72%),
+    radial-gradient(38% 50% at 96% 4%, var(--backdrop-b), transparent 72%),
+    radial-gradient(48% 60% at 70% 104%, var(--backdrop-c), transparent 72%),
+    var(--ground);
+  background-attachment: fixed;
+}
+.app { gap: 10px; padding: 10px; }
+
+/* 판: 도구 막대, 세 칸, 아래 패널 */
+.toolbar, .pane, .output-panel, .job-panel {
+  background: var(--pane);
+  border: 1px solid var(--stroke);
+  box-shadow: var(--shadow-pane);
+}
+.toolbar { border-radius: var(--r-lg); padding: 8px 10px 8px 16px; gap: 12px; }
+.panes { gap: 10px; }
+.pane { border-radius: var(--r-xl); padding: 14px 12px; }
+.pane:last-child { border-right: 1px solid var(--stroke); }
+.output-panel, .job-panel { border-radius: var(--r-lg); }
+.statusbar { padding: 0 14px 2px; background: none; border: 0; font-size: 12px; }
+.error, .warn-bar, .merge-bar { border: 0; border-radius: var(--r-md); }
+.error { background: color-mix(in srgb, var(--conflict) 14%, var(--surface)); color: var(--ink); }
+
+.brand { letter-spacing: .1em; }
+
+/* 버튼 */
+.ghost, .primary, .diff-btn, .subfolder, .explorer-toolbar button, .open-form button[type="submit"] {
+  border-radius: var(--r-sm);
+  transition: background-color .14s cubic-bezier(.2,.8,.2,1), border-color .14s, box-shadow .14s;
+}
+.ghost { background: color-mix(in srgb, var(--surface) 70%, transparent); border-color: var(--line); }
+.ghost:hover:not(:disabled) { border-color: color-mix(in srgb, var(--ink) 22%, transparent); background: var(--surface); }
+.primary, .open-form button[type="submit"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
+.primary:hover:not(:disabled), .open-form button[type="submit"]:hover:not(:disabled) { box-shadow: 0 6px 16px -8px var(--accent); }
+.primary.outline { background: transparent; color: var(--accent); }
+button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, [tabindex]:focus-visible {
+  outline: 2px solid var(--focus); outline-offset: 2px;
+}
+
+/* 입력 */
+.open-form input[type="text"], .open-form input:not([type]), .pane-actions .filter, .commit-box textarea, .lock-form input,
+.view-dialog textarea, .field-row input, .clone-fields > input, .field input, .field select, .asset-filter,
+.explorer-filters input:not([type=checkbox]), .fold-msg {
+  border-radius: var(--r-sm);
+  border-color: var(--line);
+  background: color-mix(in srgb, var(--surface) 82%, transparent);
+}
+
+/* 알약 탭: 활성은 진한 chip 하나 */
+.tabs { gap: 2px; padding: 3px; margin: 0 0 12px; border: 0; border-radius: 999px; background: color-mix(in srgb, var(--ink) 6%, transparent); width: max-content; max-width: 100%; }
+.tab { border: 0; border-radius: 999px; padding: 6px 14px; }
+.tab.active { background: var(--chip); color: var(--on-chip); box-shadow: var(--shadow-chip); border: 0; }
+.chip { border-radius: 999px; background: color-mix(in srgb, var(--surface) 60%, transparent); }
+.chip.active { background: var(--chip); color: var(--on-chip); border-color: transparent; box-shadow: var(--shadow-chip); }
+.mode-switch, .segmented { padding: 3px; gap: 2px; border: 0; border-radius: 999px; background: color-mix(in srgb, var(--ink) 6%, transparent); }
+.mode-switch button, .segmented label { border: 0; border-radius: 999px; background: none; }
+.mode-switch button + button { border-left: 0; }
+.mode-switch button.active, .segmented label.active { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgb(0 0 0 / .14); }
+.view-pill { border-radius: 999px; }
+
+/* 목록 행: 호버는 옅게, 선택은 accent-soft + 얇은 윤곽 */
+.item, .file-row, .lrow, .grow, .rf, .df, .menu-item, .tm-item, .group-head, .repo { border-radius: var(--r-sm); }
+.item.active { outline: 0; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent); }
+.lrow.active, .grow.active, .df.active { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent); }
+.badge, .tag { border-radius: 999px; }
+.wip-card { border-radius: var(--r-md); background: color-mix(in srgb, var(--wip) 5%, transparent); }
+
+/* 떠 있는 것: 메뉴, 토스트, 툴팁, 업데이트 알림 */
+.menu, .toast, .explorer-tooltip, .update-banner {
+  border: 1px solid var(--stroke);
+  border-radius: var(--r-md);
+  background: color-mix(in srgb, var(--surface) 94%, transparent);
+  box-shadow: var(--shadow-float);
+}
+.update-banner { border-radius: var(--r-lg); }
+.toast { border-left: 3px solid var(--accent); }
+
+/* 대화상자: 불투명에 가까운 판, 넓은 모서리, scrim */
+.view-dialog, .setup-dialog, .run-dialog, .tool-manager, .diff-dialog, .small-dialog, .restack-dialog {
+  border: 1px solid var(--stroke);
+  border-radius: var(--r-xl);
+  background: var(--surface);
+  box-shadow: var(--shadow-float);
+}
+.view-dialog::backdrop, .setup-dialog::backdrop, .run-dialog::backdrop, .tool-manager::backdrop,
+.diff-dialog::backdrop, .small-dialog::backdrop, .restack-dialog::backdrop { background: var(--scrim); }
+
+/* 브랜치 탐색기와 자산 카드 */
+.explorer-toolbar, .explorer-body { border-color: var(--line); border-radius: var(--r-md); background: color-mix(in srgb, var(--surface) 70%, transparent); box-shadow: none; }
+.explorer-tree-head, .explorer-date-head { background: var(--surface); }
+.asset-card { border-radius: var(--r-md); }
+.thumb, .asset-hero { border-radius: var(--r-sm); }
+.asset-card:hover { background: color-mix(in srgb, var(--surface) 80%, transparent); }
+
+@media (prefers-reduced-motion: reduce) {
+  .ghost, .primary, .diff-btn, .subfolder, .explorer-toolbar button { transition: none; }
+}
