@@ -149,6 +149,9 @@ pub struct Graph {
 }
 
 /// The repositories on the server at `url` (`lore://host:port`), asked as `identity`.
+/// What Lore appends to a conflicted file's name for the copies of its three sides.
+const CONFLICT_SIDES: [&str; 3] = ["~base", "~mine", "~theirs"];
+
 /// The call's result, or an error naming `what` failed.
 pub(crate) fn ok_or(result: CallResult, what: &str) -> Result<CallResult, String> {
     if result.ok() { Ok(result) } else { Err(format!("{what}: {}", result.error)) }
@@ -629,6 +632,13 @@ impl Repository {
         }
         ok_or(self.branch_reset(head), "resetting the branch back")?;
         ok_or(self.sync_to(head, true), "syncing back")?;
+        // A conflicted pick also writes the three sides next to the file (a.txt~base, ~mine,
+        // ~theirs); nothing else removes them.
+        for file in status.files.iter().filter(|f| f.conflict && !f.directory) {
+            for side in CONFLICT_SIDES {
+                let _ = std::fs::remove_file(std::path::Path::new(&self.path).join(format!("{}{side}", file.path)));
+            }
+        }
         Ok(())
     }
 

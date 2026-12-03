@@ -183,7 +183,16 @@ export default function App() {
       } catch {
         // no storage: nothing to migrate
       }
-      if (legacy && !base.recent.includes(legacy)) base.recent = [legacy, ...base.recent];
+      // Moved into settings once, then dropped: kept, it came back first on every start.
+      if (legacy) {
+        if (!base.recent.includes(legacy)) base.recent = [...base.recent, legacy].slice(0, RECENT_MAX);
+        void saveSettings(base);
+        try {
+          localStorage.removeItem(LEGACY_KEY);
+        } catch {
+          // no storage
+        }
+      }
       setSettings(base);
       setOffline(base.offline);
       void loadTools('');
@@ -859,7 +868,7 @@ export default function App() {
                     <button className="ghost" onClick={() => setPickOf(revision)} disabled={busy || !!status.merging || changedCount > 0}
                       title={changedCount > 0 ? t("미커밋 변경을 먼저 커밋하거나 되돌리세요") : t("이 리비전의 변경을 {p0}에 새 리비전으로 만듭니다", { p0: status.branch_name })}>
                       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 3v12" /><circle cx="6" cy="18" r="3" /><circle cx="18" cy="6" r="3" /><path d="M18 9a9 9 0 0 1-9 9" /></svg>
-                      {t("{p0}로 가져오기", { p0: status.branch_name })}
+                      {t("{p0}에 가져오기", { p0: status.branch_name })}
                     </button>
                   </div>
                 )}
@@ -1111,7 +1120,7 @@ export default function App() {
               const [made, next] = done.value;
               await refreshHistory(next);
               addToast(made
-                ? t("r{p0}을 {branch}로 가져왔습니다. push하면 서버에도 반영됩니다.", { p0: pickOf.number, branch: next.branch_name })
+                ? t("r{p0}을 {branch}에 가져왔습니다. push하면 서버에도 반영됩니다.", { p0: pickOf.number, branch: next.branch_name })
                 : t("{branch}에 이미 같은 변경이 있어 새 리비전을 만들지 않았습니다.", { branch: next.branch_name }), made ? 'push' : 'info');
               return '';
             } catch (e) {

@@ -152,6 +152,9 @@ fn a_conflict_puts_the_branch_and_files_back() {
     assert!(error.contains("M.uasset") && error.contains("put back as they were"), "{error}");
     assert_eq!(model::history(&a.repo.history("main", 10)).into_iter().map(|r| r.id).collect::<Vec<_>>(), before);
     assert_eq!(a.read("M.uasset"), [0, 9, 0]);
+    for side in ["~base", "~mine", "~theirs"] {
+        assert!(!a.dir.join(format!("M.uasset{side}")).exists(), "M.uasset{side} left behind");
+    }
     assert_eq!(a.read("x.txt"), b"x\n");
     assert!(!a.dir.join("c.txt").exists(), "the server's file is gone again");
     let status = model::status(&ok(a.repo.scan_status(), "status")).unwrap();

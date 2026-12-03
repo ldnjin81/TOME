@@ -59,7 +59,7 @@ export function RepoMenu({ path, detail, recent, disabled, offline, onOffline, o
   return (
     <div className="head-menu" ref={box}>
       <button className="repo-head" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)} disabled={disabled} title={path || undefined}>
-        <span className="repo-name">{name || t("작업본 열기")}{caret}</span>
+        <span className="repo-name"><span className="repo-title">{name || t("작업본 열기")}</span>{caret}</span>
         <span className="repo-detail">{detail}</span>
       </button>
       {open && (

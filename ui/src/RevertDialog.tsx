@@ -37,7 +37,7 @@ export function RevertDialog({ revision, busy, onRevert, onClose, pick }: {
         if (failed) setError(failed);
         else onClose();
       }}>
-        <h2 id="rv-title">{pick ? t("r{p0}을 {branch}로 가져오기", { p0: revision.number, branch: pick }) : t("r{p0} 되돌리기", { p0: revision.number })}</h2>
+        <h2 id="rv-title">{pick ? t("r{p0}을 {branch}에 가져오기", { p0: revision.number, branch: pick }) : t("r{p0} 되돌리기", { p0: revision.number })}</h2>
         <p>{pick
           ? t("“{title}”의 변경을 {branch} 위에 새 리비전으로 만듭니다. 원래 브랜치는 그대로이고, push는 따로 합니다.", { title, branch: pick })
           : t("“{title}”의 변경을 없애는 새 리비전을 만듭니다. 원래 리비전은 히스토리에 그대로 남고, push는 따로 합니다.", { title })}</p>

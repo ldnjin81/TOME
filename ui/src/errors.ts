@@ -34,7 +34,7 @@ const RULES: [RegExp, () => string][] = [
   [/protected branch|Unable to delete default branch|Cannot delete the current branch/i, () => t("이 브랜치는 지울 수 없습니다(보호된 브랜치, 기본 브랜치, 또는 지금 쓰는 브랜치).")],
   [/revision not found|branch not found/i, () => t("리비전이나 브랜치를 찾을 수 없습니다. 오프라인이면 아직 서버에서 받지 않은 것일 수 있으니 동기화해 보세요.")],
   [/not a Lore working copy/i, () => t("Lore 작업본 폴더가 아닙니다. 올바른 폴더를 고르거나, 설정에서 서버에서 받기를 쓰세요.")],
-  [/uncommitted changes: commit or revert them first/i, () => t("커밋하지 않은 변경이 있어 시작할 수 없습니다. 커밋하거나 변경을 되돌린 뒤 다시 하세요.")],
+  [/uncommitted changes: commit or revert them first|commit or reset the working copy's changes before/i, () => t("커밋하지 않은 변경이 있어 시작할 수 없습니다. 커밋하거나 변경을 되돌린 뒤 다시 하세요.")],
   [/a merge is in progress/i, () => t("병합이 진행 중입니다. 먼저 병합을 끝내거나 중단하세요.")],
   [/fold needs at least two revisions/i, () => t("합치려면 커밋이 두 개 이상 필요합니다.")],
   [/^Folder is not empty: /i, () => t('폴더가 비어 있지 않습니다: {p0}', { p0: '' })],

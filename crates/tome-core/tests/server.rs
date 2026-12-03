@@ -229,4 +229,7 @@ fn pick_brings_a_revision_over_or_changes_nothing_on_a_conflict() {
     assert_eq!(status.revision, head, "the branch did not move");
     assert!(status.files.iter().all(|f| f.directory), "no files left changed: {status:?}");
     assert_eq!(std::fs::read_to_string(dir.join("a.txt")).unwrap(), "one\nmain\n");
+    for side in ["~base", "~mine", "~theirs"] {
+        assert!(!dir.join(format!("a.txt{side}")).exists(), "a.txt{side} left behind");
+    }
 }

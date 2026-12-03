@@ -923,3 +923,5 @@ kbd { padding: 1px 6px; border: 1px solid var(--line); border-radius: 6px; backg
 .field textarea { resize: vertical; line-height: 1.45; }
 .tile-diff { padding: 1px 6px; border-radius: 6px; background: var(--surface); opacity: 0; }
 .file-tile:hover .tile-diff, .tile-diff:focus-visible { opacity: 1; }
+.badge.meta { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+.repo-title { max-width: 260px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
