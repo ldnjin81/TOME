@@ -38,10 +38,9 @@ type Props = {
 export default function Rail({ tabs, tab, disabled, counts, onTab, me, settingsDisabled, onSettings }: Props) {
   return (
     <nav className="rail" aria-label={t('화면')}>
-      {/* TOME 로고(docs/logo/tome-icon.svg): 펼친 책인 L — 기둥이 표지, 아래가 책장 끝, 오른쪽 장이 들린다. */}
+      {/* TOME 로고(docs/logo/tome-icon.svg)의 선만, 글자색으로. 판을 두면 선택된 레일 버튼과 헷갈린다. */}
       <svg className="rail-mark" viewBox="0 0 1024 1024" role="img" aria-label="TOME for Lore">
-        <rect width="1024" height="1024" rx="224" fill="#1F4F43" />
-        <path transform="translate(183.09 250.09) scale(6.0909)" d="M10 0 L10 86 L58 86 C66 70 78 58 98 56" fill="none" stroke="#F2EFE6" strokeWidth="10.507" strokeLinecap="round" strokeLinejoin="round" />
+        <path transform="translate(183.09 250.09) scale(6.0909)" d="M10 0 L10 86 L58 86 C66 70 78 58 98 56" fill="none" stroke="currentColor" strokeWidth="12" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
       <div className="rail-tabs" role="tablist" aria-orientation="vertical">
         {tabs.map(([id, label]) => {
