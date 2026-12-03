@@ -2,6 +2,7 @@ import { t, setLanguage, useLanguage, getLocale } from './i18n';
 import Rail from './Rail';
 import Compose from './Compose';
 import { RevertDialog } from './RevertDialog';
+import { fileKind } from './fileKind';
 import Palette, { type PaletteItem } from './Palette';
 import { BranchMenu, RepoMenu } from './HeadMenus';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -50,15 +51,6 @@ function formatTime(ms: number) {
 }
 
 /** A tone for a file's kind, from its extension (the small badge in the details' file list). */
-function fileKind(path: string) {
-  const ext = path.split('.').pop()?.toLowerCase() ?? '';
-  if (['uasset', 'umap'].includes(ext)) return 'unreal';
-  if (['png', 'jpg', 'jpeg', 'tga', 'psd', 'webp', 'exr'].includes(ext)) return 'image';
-  if (['wav', 'mp3', 'ogg', 'flac'].includes(ext)) return 'sound';
-  if (['fbx', 'obj', 'glb', 'gltf', 'blend'].includes(ext)) return 'mesh';
-  return 'code';
-}
-
 export default function App() {
   useLanguage();
   const [settings, setSettings] = useState<Settings | null>(null);
@@ -90,6 +82,7 @@ export default function App() {
   const [managing, setManaging] = useState(false);
   const [palette, setPalette] = useState(false);
   const [revertOf, setRevertOf] = useState<Revision | null>(null);
+  const [pickOf, setPickOf] = useState<Revision | null>(null);
   const [auth, setAuth] = useState<AuthState | null>(null);
   const [newBranch, setNewBranch] = useState(false);
   const [toasts, setToasts] = useState<Toast[]>([]);
@@ -814,6 +807,9 @@ export default function App() {
               onOpenNested={openNested}
               onResolve={resolve}
               onAbortMerge={abortMerge}
+              root={path.trim()}
+              previews={previews}
+              onPreviews={(list) => setPreviews((p) => ({ ...p, ...Object.fromEntries(list.map((x) => [x.path, x])) }))}
             />
           )}
           {tab === 'locks' && status && (
@@ -858,6 +854,15 @@ export default function App() {
                   {isDraft(revision, status, stackInfo) ? <span className="tag draft-tag">{t("미푸시")}</span> : <span className="tag">public</span>}
                 </div>
                 {revision.message.includes('\n') && <p className="message-full">{revision.message.slice(revision.message.indexOf('\n') + 1).trim()}</p>}
+                {status && !(history.some((r) => r.id === revision.id) && (!branchName || branchName === status.branch_name)) && (
+                  <div className="detail-actions">
+                    <button className="ghost" onClick={() => setPickOf(revision)} disabled={busy || !!status.merging || changedCount > 0}
+                      title={changedCount > 0 ? t("미커밋 변경을 먼저 커밋하거나 되돌리세요") : t("이 리비전의 변경을 {p0}에 새 리비전으로 만듭니다", { p0: status.branch_name })}>
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 3v12" /><circle cx="6" cy="18" r="3" /><circle cx="18" cy="6" r="3" /><path d="M18 9a9 9 0 0 1-9 9" /></svg>
+                      {t("{p0}로 가져오기", { p0: status.branch_name })}
+                    </button>
+                  </div>
+                )}
                 {status && history.some((r) => r.id === revision.id) && (!branchName || branchName === status.branch_name) && (
                   <div className="detail-actions">
                     <button className="ghost" onClick={() => setRevertOf(revision)} disabled={busy || !!status.merging || changedCount > 0}
@@ -1088,6 +1093,26 @@ export default function App() {
               setCommands(done.commands);
               await refreshHistory(done.value);
               addToast(t("r{p0}을 되돌렸습니다. push하면 서버에도 반영됩니다.", { p0: revertOf.number }), 'push');
+              return '';
+            } catch (e) {
+              return String(e);
+            } finally {
+              setBusy(false);
+            }
+          }} />
+      )}
+      {pickOf && status && (
+        <RevertDialog revision={pickOf} busy={busy} pick={status.branch_name} onClose={() => setPickOf(null)}
+          onRevert={async (message) => {
+            setBusy(true);
+            try {
+              const done = await invoke<Done<[boolean, Status]>>('pick_revision', { path: path.trim(), revision: pickOf.id, message });
+              setCommands(done.commands);
+              const [made, next] = done.value;
+              await refreshHistory(next);
+              addToast(made
+                ? t("r{p0}을 {branch}로 가져왔습니다. push하면 서버에도 반영됩니다.", { p0: pickOf.number, branch: next.branch_name })
+                : t("{branch}에 이미 같은 변경이 있어 새 리비전을 만들지 않았습니다.", { branch: next.branch_name }), made ? 'push' : 'info');
               return '';
             } catch (e) {
               return String(e);

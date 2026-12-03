@@ -149,6 +149,11 @@ pub struct Graph {
 }
 
 /// The repositories on the server at `url` (`lore://host:port`), asked as `identity`.
+/// The call's result, or an error naming `what` failed.
+pub(crate) fn ok_or(result: CallResult, what: &str) -> Result<CallResult, String> {
+    if result.ok() { Ok(result) } else { Err(format!("{what}: {}", result.error)) }
+}
+
 pub fn list_repositories(url: &str, identity: &str) -> CallResult {
     let identity = auth::identity_for_remote(url, identity, true);
     let args = lore::repository::LoreRepositoryListArgs { url: LoreString::from_bytes(url.as_bytes()) };
@@ -606,6 +611,63 @@ impl Repository {
             inherit_metadata: Default::default(),
         };
         call(interface::lore_revision_cherry_pick_async, &self.globals(), &args)
+    }
+
+    /// Drops a pick in progress and puts the branch and files back at `head`, with public calls
+    /// only (the C interface has no cherry-pick abort): the pick's staged files are unstaged, since
+    /// Lore refuses to reset a branch over a staged state, and its file changes (conflict markers
+    /// included) reset, since it refuses one over local modifications.
+    pub fn put_back(&self, head: &str) -> Result<(), String> {
+        let status = model::status(&ok_or(self.scan_status(), "status")?).ok_or("status returned nothing")?;
+        let staged: Vec<String> = status.files.iter().filter(|f| f.staged || f.unresolved).map(|f| f.path.clone()).collect();
+        if !staged.is_empty() {
+            ok_or(self.unstage(&staged), "unstaging the pick")?;
+        }
+        let changed: Vec<String> = status.files.iter().filter(|f| !f.directory).map(|f| f.path.clone()).collect();
+        if !changed.is_empty() {
+            ok_or(self.reset_files_to(&changed, &status.revision), "dropping the pick's file changes")?;
+        }
+        ok_or(self.branch_reset(head), "resetting the branch back")?;
+        ok_or(self.sync_to(head, true), "syncing back")?;
+        Ok(())
+    }
+
+    /// Applies another branch's `revision` on top of the current branch as a new revision, or
+    /// changes nothing: a working copy with changes or a merge is refused, and a pick that
+    /// conflicts is dropped (TOME does not settle pick conflicts), with the files in the error as
+    /// `conflicts:<paths>`. A pick that changes nothing is left out again: `Ok(false)`.
+    pub fn pick_revision(&self, revision: &str, message: &str) -> Result<bool, String> {
+        let status = model::status(&self.scan_status()).ok_or("status returned nothing")?;
+        if !status.merging.is_empty() {
+            return Err("a merge is in progress: finish or abort it first".into());
+        }
+        if status.files.iter().any(|f| !f.directory) {
+            return Err("commit or reset the working copy's changes before bringing a revision over".into());
+        }
+        let before = status.revision;
+        let result = self.cherry_pick(revision, message);
+        if !result.ok() {
+            let back = self.put_back(&before);
+            return Err(format!("the pick failed: status {} {}{}", result.status, result.error,
+                back.err().map(|e| format!("; putting the branch back also failed ({e})")).unwrap_or_default()));
+        }
+        if result.data("cherryPickStartEnd").any(|d| d["hasConflicts"].as_u64().unwrap_or(0) != 0 || d["hasConflicts"].as_bool().unwrap_or(false)) {
+            let files: Vec<String> = result.data("cherryPickConflictFile").filter_map(|d| d["path"].as_str().map(str::to_string)).collect();
+            return Err(match self.put_back(&before) {
+                Ok(()) => format!("conflicts:{}", files.join("\n")),
+                Err(e) => format!("the pick conflicts on {} and putting the branch back failed ({e}): reset it to {before} by hand", files.join(", ")),
+            });
+        }
+        let now = model::status(&self.status()).ok_or("status returned nothing")?.revision;
+        if now == before {
+            return Ok(false);
+        }
+        let diff = ok_or(self.revision_diff(&before, &now), "checking the new revision")?;
+        if model::diff_files(&diff).iter().any(|f| !f.directory) {
+            return Ok(true);
+        }
+        ok_or(self.branch_reset(&before), "leaving out an empty revision")?;
+        Ok(false)
     }
 
     /// Makes a new revision that undoes `revision`'s changes and commits it with `message` when

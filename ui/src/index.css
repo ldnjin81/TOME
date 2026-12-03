@@ -286,7 +286,7 @@ button.lrow:hover { background: var(--accent-soft); }
 .command-preview { margin: 4px 0 14px; padding: 8px 10px; border-radius: 6px; background: var(--ground); white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12.5px; }
 .field { display: grid; gap: 4px; margin: 0 0 10px; border: 0; padding: 0; }
 .field > span:first-child, .field legend { color: var(--muted); font-size: 12.5px; }
-.field input, .field select { padding: 7px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--ground); color: var(--ink); font: inherit; }
+.field input, .field select, .field textarea { padding: 7px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--ground); color: var(--ink); font: inherit; }
 .field .mono { font-size: 12.5px; }
 .checks { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-bottom: 10px; }
 .output-panel { border-top: 1px solid var(--line); background: var(--surface); }
@@ -666,7 +666,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 
 /* 입력 */
 .open-form input[type="text"], .open-form input:not([type]), .pane-actions .filter, .commit-box textarea, .lock-form input,
-.view-dialog textarea, .field-row input, .clone-fields > input, .field input, .field select, .asset-filter,
+.view-dialog textarea, .field-row input, .clone-fields > input, .field input, .field select, .field textarea, .asset-filter,
 .explorer-filters input:not([type=checkbox]), .fold-msg {
   border-radius: var(--r-sm);
   border-color: var(--line);
@@ -895,3 +895,31 @@ kbd { padding: 1px 6px; border: 1px solid var(--line); border-radius: 6px; backg
 .model-viewer { position: relative; aspect-ratio: 1; border-radius: var(--r-md); overflow: hidden; background: radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--surface) 90%, var(--accent) 10%), var(--thumb-ground)); cursor: grab; }
 .model-viewer canvas { display: block; width: 100% !important; height: 100% !important; }
 .model-viewer .error-line { position: absolute; inset: auto 10px 10px; }
+
+/* Changed files: list, compact (names) or grid (tiles with thumbnails). */
+.layout-chips { margin-left: auto; }
+.file-list.compact .file-row { padding-block: 2px; min-height: 0; }
+.file-path.compact { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.file-path.compact .muted { margin-left: 6px; font-size: 11.5px; }
+.file-list.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px; }
+.file-tile { position: relative; min-width: 0; }
+.tile-main { display: flex; flex-direction: column; gap: 3px; width: 100%; padding: 6px; border: 1px solid transparent; border-radius: var(--r-sm, 8px); background: none; color: inherit; text-align: left; cursor: pointer; }
+.tile-main:hover:not(:disabled) { background: var(--accent-soft); }
+.tile-main:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.tile-thumb { position: relative; display: grid; place-items: center; aspect-ratio: 1; overflow: hidden; border-radius: 9px; background: var(--thumb-ground); }
+.tile-thumb.unreal { background: var(--tone-blueprint); }
+.tile-thumb.image { background: var(--tone-material); }
+.tile-thumb.sound { background: var(--tone-sound); }
+.tile-thumb.mesh { background: var(--tone-anim); }
+.tile-thumb img { width: 100%; height: 100%; object-fit: contain; }
+.tile-ext { font-size: 13px; font-weight: 700; text-transform: uppercase; color: var(--muted); }
+.tile-thumb .action { position: absolute; left: 5px; top: 5px; padding: 1px 6px; border-radius: 6px; background: var(--surface); }
+.tile-thumb .move { position: absolute; right: 6px; bottom: 4px; font-weight: 700; opacity: 0; }
+.tile-main:hover .move, .tile-main:focus-visible .move { opacity: .8; }
+.tile-name { overflow: hidden; font-size: 12.5px; font-weight: 600; white-space: nowrap; text-overflow: ellipsis; }
+.tile-folder { overflow: hidden; font-size: 11px; white-space: nowrap; text-overflow: ellipsis; }
+.tile-badges { display: flex; gap: 4px; }
+.tile-diff { position: absolute; right: 8px; top: 8px; }
+.field textarea { resize: vertical; line-height: 1.45; }
+.tile-diff { padding: 1px 6px; border-radius: 6px; background: var(--surface); opacity: 0; }
+.file-tile:hover .tile-diff, .tile-diff:focus-visible { opacity: 1; }

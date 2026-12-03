@@ -183,3 +183,50 @@ fn revert_undoes_a_revision_or_changes_nothing_on_a_conflict() {
     std::fs::write(dir.join("a.txt"), "dirty\n").unwrap();
     assert!(repo.revert_revision(&three, "Revert three").is_err());
 }
+
+#[test]
+fn pick_brings_a_revision_over_or_changes_nothing_on_a_conflict() {
+    let Some(server) = server() else {
+        eprintln!("skipped: TOME_TEST_SERVER is not set");
+        return;
+    };
+    let dir = temp_dir("pick");
+    let stamp = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_millis();
+    let mut repo = Repository::open(dir.to_string_lossy().to_string());
+    repo.identity = "tome-tester".into();
+    ok(repo.create(&format!("{server}/tome-pick-{stamp}")), "create");
+    let commit = |repo: &Repository, file: &str, text: &str, message: &str| -> String {
+        std::fs::write(dir.join(file), text).unwrap();
+        ok(repo.scan_status(), "scan");
+        ok(repo.stage(&[file.to_string()]), "stage");
+        ok(repo.commit(message), "commit");
+        model::status(&ok(repo.status(), "status")).unwrap().revision
+    };
+    commit(&repo, "a.txt", "one\n", "one");
+    let main = model::status(&ok(repo.status(), "status")).unwrap().branch_name;
+    ok(repo.create_branch("side"), "branch");
+    ok(repo.switch_branch("side"), "switch side");
+    let b = commit(&repo, "b.txt", "bee\n", "add b");
+    let clash = commit(&repo, "a.txt", "one\nside\n", "side a");
+    ok(repo.switch_branch(&main), "switch main");
+    let start = commit(&repo, "a.txt", "one\nmain\n", "main a");
+
+    // A clean pick lands as a new revision with the file.
+    assert_eq!(repo.pick_revision(&b, "add b"), Ok(true));
+    assert_eq!(std::fs::read_to_string(dir.join("b.txt")).unwrap(), "bee\n");
+    let status = model::status(&ok(repo.status(), "status")).unwrap();
+    assert_ne!(status.revision, start);
+    let head = status.revision;
+
+    // Picking it again changes nothing.
+    assert_eq!(repo.pick_revision(&b, "add b again"), Ok(false));
+    assert_eq!(model::status(&ok(repo.status(), "status")).unwrap().revision, head);
+
+    // A conflicting pick is dropped: the branch and files are as they were.
+    let error = repo.pick_revision(&clash, "side a").expect_err("a conflict");
+    assert!(error.starts_with("conflicts:"), "{error}");
+    let status = model::status(&ok(repo.scan_status(), "status")).unwrap();
+    assert_eq!(status.revision, head, "the branch did not move");
+    assert!(status.files.iter().all(|f| f.directory), "no files left changed: {status:?}");
+    assert_eq!(std::fs::read_to_string(dir.join("a.txt")).unwrap(), "one\nmain\n");
+}

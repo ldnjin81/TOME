@@ -11,7 +11,7 @@ use std::collections::{HashMap, HashSet};
 use serde::{Deserialize, Serialize};
 
 use crate::model::{self, Revision};
-use crate::{CallResult, Repository};
+use crate::Repository;
 
 /// How many revisions are read back when looking for where my stack leaves the server's history.
 const DEPTH: u32 = 200;
@@ -121,9 +121,7 @@ fn changed_files(repository: &Repository, revision: &str) -> Result<Vec<String>,
     Ok(model::delta_files(&result).into_iter().filter(|f| !f.directory).map(|f| f.path).collect())
 }
 
-fn ok(result: CallResult, what: &str) -> Result<CallResult, String> {
-    if result.ok() { Ok(result) } else { Err(format!("{what}: {}", result.error)) }
-}
+use crate::ok_or as ok;
 
 /// Which files each pick may conflict on. `old_order` is the stack oldest first as it is now,
 /// `old_base` the revision it sits on; `locks` are (path, owner) on this branch, `me` my identity.
@@ -244,19 +242,7 @@ fn drop_if_empty(repository: &Repository, before: &str) -> Result<bool, String> 
 /// are unstaged, since Lore refuses to reset a branch over a staged state, and its file changes
 /// reset, since it refuses one over local modifications.
 pub fn abort(repository: &Repository, plan: &Plan) -> Result<(), String> {
-    let status = model::status(&ok(repository.scan_status(), "status")?).ok_or("status returned nothing")?;
-    let staged: Vec<String> = status.files.iter().filter(|f| f.staged || f.unresolved).map(|f| f.path.clone()).collect();
-    if !staged.is_empty() {
-        ok(repository.unstage(&staged), "unstaging the pick")?;
-    }
-    // The pick's file changes (conflict markers included) go back to the revision it started on.
-    let changed: Vec<String> = status.files.iter().filter(|f| !f.directory).map(|f| f.path.clone()).collect();
-    if !changed.is_empty() {
-        ok(repository.reset_files_to(&changed, &status.revision), "dropping the pick's file changes")?;
-    }
-    ok(repository.branch_reset(&plan.original_head), "resetting the branch back")?;
-    ok(repository.sync_to(&plan.original_head, true), "syncing back")?;
-    Ok(())
+    repository.put_back(&plan.original_head)
 }
 
 /// Folding consecutive drafts into one revision.

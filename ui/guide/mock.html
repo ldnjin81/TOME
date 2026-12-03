@@ -29,6 +29,8 @@ const R2 = rev(22, 43, msg('숲 레벨 조명 다시 굽기', 'Rebake the forest
 const file = (path, action, extra = {}) => ({ path, directory: false, action, staged: false, conflict: false, unresolved: false, resolution: '', ...extra });
 const files = screen === 'conflict'
   ? [file('Content/UI/BP_Inventory.uasset', 'modify', { staged: true, conflict: true, unresolved: true })]
+  : screen === 'grid'
+    ? [file('Content/Environment/M_Stone_Wall.uasset', 'modify', { staged: true }), file('Content/FX/T_Rune_Glow.uasset', 'add', { staged: true }), file('Content/Characters/SK_Knight.uasset', 'modify'), file('Content/Environment/SM_Ruined_Pillar.uasset', 'modify'), file('Content/Audio/MS_Footstep_Stone.uasset', 'add'), file('Source/UI/InventorySlot.cpp', 'modify'), file('Content/Old/T_Unused.uasset', 'delete')]
   : screen === 'changes' || screen === 'audit'
     ? [file('Source/UI/InventorySlot.cpp', 'modify', { staged: true }), file('Source/UI/InventorySlot.h', 'modify', { staged: true }), file('Content/UI/WBP_Slot.uasset', 'modify'), file('Content/UI/Icons/T_Potion.uasset', 'add')]
     : screen === 'artist' ? [file('Content/Characters/M_Stone_Wall.uasset', 'modify'), file('Content/Characters/A_Sword_Slash.uasset', 'add')] : [];
@@ -156,6 +158,8 @@ const ready = () => setTimeout(() => (document.title = 'ready'), 600);
 window.addEventListener('load', () => {
   if (screen === 'update') when(() => document.querySelector('.update-banner'), ready);
   else if (screen === 'branches') when(() => tabs()[2], (t) => { t.click(); when(() => document.querySelector('.explorer-node'), ready); });
+  else if (screen === 'grid') when(() => tabs()[3], (t) => { t.click(); when(() => [...document.querySelectorAll('.layout-chips .chip')][2], (c) => { c.click(); when(() => document.querySelector('.tile-thumb img'), () => setTimeout(ready, 400)); }); });
+  else if (screen === 'pick') when(() => [...document.querySelectorAll('.chip')].find((c) => /팀 head|Team/.test(c.textContent)), (c) => { c.click(); when(() => [...document.querySelectorAll('.team-row')].find((r) => /검색 필터|search filter/.test(r.textContent)), (r) => { r.click(); when(() => [...document.querySelectorAll('.detail-actions button')].find((b) => /가져오기|Bring/.test(b.textContent)), (b) => { b.click(); ready(); }); }); });
   else if (screen === 'changes') when(() => tabs()[3], (t) => { t.click(); ready(); });
   else if (screen === 'audit') when(() => tabs()[3], (t) => { t.click(); when(() => document.querySelector('.file-row'), (row) => {
     row.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, clientX: 400, clientY: 200 }));

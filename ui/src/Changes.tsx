@@ -1,7 +1,24 @@
 import { t } from './i18n';
+import { invoke } from '@tauri-apps/api/core';
 import { useEffect, useState } from 'react';
-import type { ChangedFile, Resolution, Status } from './types';
+import type { AssetPreview, ChangedFile, Resolution, Status } from './types';
 import { nestedRootOf } from './nestedLogic';
+import { fileExt, fileKind } from './fileKind';
+
+/** How the changed files are laid out: full paths, names only, or tiles with thumbnails. */
+export type Layout = 'list' | 'compact' | 'grid';
+const LAYOUT_KEY = 'tome.changes.layout';
+const LAYOUTS: [Layout, string][] = [['list', '목록'], ['compact', '간략히'], ['grid', '격자']];
+
+export function savedLayout(stored: string | null): Layout {
+  return stored === 'compact' || stored === 'grid' ? stored : 'list';
+}
+
+/** A file's name and the folder it is in. */
+export function splitPath(path: string) {
+  const at = path.lastIndexOf('/');
+  return at < 0 ? { name: path, folder: '' } : { name: path.slice(at + 1), folder: path.slice(0, at) };
+}
 
 const ACTION_LABEL: Record<string, string> = { add: '추가', modify: '수정', delete: '삭제', move: '이동' };
 
@@ -30,6 +47,11 @@ interface Props {
   onOpenNested?: (root: string) => void;
   /** Why committing and pushing are off right now (a restack in progress); empty otherwise. */
   blocked?: string;
+  /** The working copy's folder, to read thumbnails from. */
+  root?: string;
+  /** Thumbnails already read (path -> preview), for the grid. */
+  previews?: Record<string, AssetPreview>;
+  onPreviews?: (list: AssetPreview[]) => void;
 }
 
 const RESOLUTION_LABEL: Record<string, string> = { mine: '내 것', theirs: '상대 것', edited: '직접 수정', auto: '자동 병합' };
@@ -97,12 +119,49 @@ function NestedBadge({ root }: { root: string }) {
   return <span className="badge nested" title={t('다른 Lore 저장소({root}) 안의 경로입니다. 우클릭해 저장소로 열 수 있습니다', { root })}>{t('중첩 저장소')}</span>;
 }
 
-function FileRow({ file, onToggle, busy, onContext, onDiff, locked, onHistory, nestedRoot }: { file: ChangedFile; onToggle: () => void; busy: boolean; onContext: (e: React.MouseEvent, files: string[]) => void; onDiff: (path: string) => void; locked: boolean; onHistory: (path: string) => void; nestedRoot?: string }) {
+interface RowProps { file: ChangedFile; onToggle: () => void; busy: boolean; onContext: (e: React.MouseEvent, files: string[]) => void; onDiff: (path: string) => void; locked: boolean; onHistory: (path: string) => void; nestedRoot?: string; layout: Layout; preview?: AssetPreview }
+
+/** A tile in the grid: thumbnail (or the file's kind), name, and what happened to it. */
+function FileTile({ file, onToggle, busy, onContext, onDiff, locked, preview }: RowProps) {
+  const { name, folder } = splitPath(file.path);
+  return (
+    <li className="file-tile">
+      <button className="tile-main" onClick={onToggle} onContextMenu={(e) => onContext(e, [file.path])} disabled={busy}
+        title={`${file.path}\n${file.staged ? t("스테이징 해제") : t("스테이징")}`}>
+        <span className={`tile-thumb ${fileKind(file.path)}`}>
+          {preview?.image ? <img src={preview.image} alt="" /> : <span className="tile-ext">{fileExt(file.path)}</span>}
+          <span className={`action ${file.action}`}>{t(ACTION_LABEL[file.action] ?? file.action)}</span>
+          <span className="move" aria-hidden="true">{file.staged ? '−' : '+'}</span>
+        </span>
+        <span className="tile-name">{name}</span>
+        <span className="tile-folder muted">{folder || '/'}</span>
+        {(file.conflict || locked) && (
+          <span className="tile-badges">
+            {file.conflict && <span className="badge conflict">{t("충돌")}</span>}
+            {locked && <span className="badge lock">{t("잠김")}</span>}
+          </span>
+        )}
+      </button>
+      {file.action !== 'add' && file.action !== 'delete' && (
+        <button className="diff-btn tile-diff" onClick={() => onDiff(file.path)} aria-label={t("{p0} 변경 내용 보기", { p0: file.path })}>diff</button>
+      )}
+    </li>
+  );
+}
+
+function FileRow(props: RowProps) {
+  const { file, onToggle, busy, onContext, onDiff, locked, onHistory, nestedRoot, layout } = props;
+  if (layout === 'grid') return <FileTile {...props} />;
+  const { name, folder } = splitPath(file.path);
   return (
     <li className="file-li">
       <button className="file-row" onClick={onToggle} onContextMenu={(e) => onContext(e, [file.path])} disabled={busy} title={file.staged ? t("스테이징 해제") : t("스테이징")}>
         <span className={`action ${file.action}`}>{t(ACTION_LABEL[file.action] ?? file.action)}</span>
-        <span className="file-path mono">{file.path}</span>
+        {layout === 'compact' ? (
+          <span className="file-path compact" title={file.path}>{name} <span className="muted">{folder}</span></span>
+        ) : (
+          <span className="file-path mono">{file.path}</span>
+        )}
         {file.conflict && <span className="badge conflict">{t("충돌")}</span>}
         {nestedRoot && <NestedBadge root={nestedRoot} />}
         {locked && (
@@ -127,8 +186,13 @@ function FileRow({ file, onToggle, busy, onContext, onDiff, locked, onHistory, n
 }
 
 /** The working copy's changes: stage, commit, push. */
-export default function Changes({ status, busy, onRefresh, onStage, onCommit, onPush, onContext, onDiff, mergeLabel, onResolve, onAbortMerge, locked, onHistory, nested = [], onOpenNested, blocked = '' }: Props) {
+export default function Changes({ status, busy, onRefresh, onStage, onCommit, onPush, onContext, onDiff, mergeLabel, onResolve, onAbortMerge, locked, onHistory, nested = [], onOpenNested, blocked = '', previews = {}, onPreviews, root = '' }: Props) {
   const [message, setMessage] = useState('');
+  const [layout, setLayout] = useState<Layout>(() => savedLayout(localStorage.getItem(LAYOUT_KEY)));
+  function pickLayout(next: Layout) {
+    setLayout(next);
+    localStorage.setItem(LAYOUT_KEY, next);
+  }
   const merging = !!status.merging;
   const conflicts = status.files.filter((f) => !f.directory && f.conflict);
   const unresolved = conflicts.filter((f) => f.unresolved).length;
@@ -141,6 +205,17 @@ export default function Changes({ status, busy, onRefresh, onStage, onCommit, on
   const unstaged = files.filter((f) => !f.staged);
   const canCommit = !busy && !blocked && (staged.length > 0 || merging) && unresolved === 0 && message.trim().length > 0;
 
+  // The grid reads thumbnails of the changed files it has not seen yet (a deleted file has none).
+  const wanted = layout === 'grid' ? files.filter((f) => f.action !== 'delete' && !(f.path in previews)).map((f) => f.path) : [];
+  const wantedKey = wanted.join('\n');
+  useEffect(() => {
+    if (!wantedKey || !onPreviews || !root) return;
+    let gone = false;
+    invoke<AssetPreview[]>('asset_previews', { path: root, files: wantedKey.split('\n').slice(0, 200) })
+      .then((list) => { if (!gone) onPreviews(list); }, () => {});
+    return () => { gone = true; };
+  }, [wantedKey, root]);
+
   async function commit(push: boolean) {
     if (await onCommit(message.trim(), push)) setMessage('');
   }
@@ -149,6 +224,11 @@ export default function Changes({ status, busy, onRefresh, onStage, onCommit, on
     <div className="changes">
       <div className="pane-actions">
         <button className="ghost" onClick={onRefresh} disabled={busy}>{t("다시 검사")}</button>
+        <div className="chips layout-chips" role="group" aria-label={t("파일 보기 방식")}>
+          {LAYOUTS.map(([value, label]) => (
+            <button key={value} className={layout === value ? 'chip active' : 'chip'} aria-pressed={layout === value} onClick={() => pickLayout(value)}>{t(label)}</button>
+          ))}
+        </div>
         {status.local_ahead && (
           <button className="ghost" onClick={onPush} disabled={busy || merging || !!blocked} title={blocked || (merging ? t("병합을 끝낸 뒤 push합니다") : undefined)}>{t("push")}</button>
         )}
@@ -180,8 +260,8 @@ export default function Changes({ status, busy, onRefresh, onStage, onCommit, on
             <button className="link" onClick={() => onStage(staged.map((f) => f.path), false)} disabled={busy}>{t("모두 해제")}</button>
           )}
         </h3>
-        <ul className="file-list">
-          {staged.map((f) => <FileRow key={f.path} file={f} busy={busy} onContext={onContext} onDiff={onDiff} locked={locked.has(f.path)} onHistory={onHistory} nestedRoot={nestedRootOf(f.path, nested)} onToggle={() => onStage([f.path], false)} />)}
+        <ul className={`file-list ${layout}`}>
+          {staged.map((f) => <FileRow key={f.path} layout={layout} preview={previews[f.path]} file={f} busy={busy} onContext={onContext} onDiff={onDiff} locked={locked.has(f.path)} onHistory={onHistory} nestedRoot={nestedRootOf(f.path, nested)} onToggle={() => onStage([f.path], false)} />)}
         </ul>
       </section>
 
@@ -195,8 +275,8 @@ export default function Changes({ status, busy, onRefresh, onStage, onCommit, on
         {unstaged.length === 0 && staged.length === 0 ? (
           <p className="muted">{t("변경 없음")}</p>
         ) : (
-          <ul className="file-list">
-            {unstaged.map((f) => <FileRow key={f.path} file={f} busy={busy} onContext={onContext} onDiff={onDiff} locked={locked.has(f.path)} onHistory={onHistory} nestedRoot={nestedRootOf(f.path, nested)} onToggle={() => onStage([f.path], true)} />)}
+          <ul className={`file-list ${layout}`}>
+            {unstaged.map((f) => <FileRow key={f.path} layout={layout} preview={previews[f.path]} file={f} busy={busy} onContext={onContext} onDiff={onDiff} locked={locked.has(f.path)} onHistory={onHistory} nestedRoot={nestedRootOf(f.path, nested)} onToggle={() => onStage([f.path], true)} />)}
           </ul>
         )}
       </section>

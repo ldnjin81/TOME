@@ -147,6 +147,19 @@ async fn revert_revision(path: String, revision: String, message: String) -> Res
     .await
 }
 
+/// Brings another branch's revision over as a new revision on the current one (not pushed).
+/// False when it changed nothing; a conflict changes nothing and comes back as
+/// `conflicts:<path>\n<path>…`.
+#[tauri::command]
+async fn pick_revision(path: String, revision: String, message: String) -> Result<Done<(bool, Status)>, String> {
+    blocking(move || {
+        let repository = repository(&path, true);
+        let made = repository.pick_revision(&revision, &message)?;
+        Ok(Done { value: (made, scanned_status(&repository)?), commands: vec![format!("lore revision cherry-pick {} -m {}", arg(&revision), arg(&message))] })
+    })
+    .await
+}
+
 /// Every lock on `branch` (asks the server).
 #[tauri::command]
 async fn lock_board(path: String, branch: String) -> Result<Done<Vec<Lock>>, String> {
@@ -1059,6 +1072,7 @@ pub fn run() {
             stage_files,
             commit,
             revert_revision,
+            pick_revision,
             lock_board,
             lock_files,
             read_view,
