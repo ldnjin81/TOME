@@ -435,6 +435,16 @@ export default function App() {
     if (graph) void loadGraph();
   }
 
+  /** Moves the working copy to `revision` (any branch). */
+  async function syncTo(revision: Revision) {
+    await run<Status>('sync_to_revision', { revision: revision.id, offline }, (next) => {
+      void refreshHistory(next);
+      addToast(next.branch_name !== status?.branch_name
+        ? t("{p0}의 r{p1}(으)로 동기화했습니다. 최신으로 돌아가려면 받기를 누르세요.", { p0: next.branch_name, p1: String(next.revision_number) })
+        : t("r{p0}(으)로 동기화했습니다. 최신으로 돌아가려면 받기를 누르세요.", { p0: String(next.revision_number) }), 'info');
+    });
+  }
+
   function showTab(next: Tab) {
     setTab(next);
     if (!overview) return;
@@ -870,6 +880,13 @@ export default function App() {
                       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 3v12" /><circle cx="6" cy="18" r="3" /><circle cx="18" cy="6" r="3" /><path d="M18 9a9 9 0 0 1-9 9" /></svg>
                       {t("{p0}에 가져오기", { p0: status.branch_name })}
                     </button>
+                    {revision.id !== status.revision && (
+                      <button className="ghost" onClick={() => void syncTo(revision)} disabled={busy || !!status.merging}
+                        title={t("작업본을 이 리비전으로 옮깁니다. 다른 브랜치의 리비전이면 그 브랜치로 옮겨 갑니다. 미커밋 변경은 그대로 둡니다.")}>
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3v12" /><path d="m7 10 5 5 5-5" /><path d="M5 21h14" /></svg>
+                        {t("이 리비전으로 동기화")}
+                      </button>
+                    )}
                   </div>
                 )}
                 {status && history.some((r) => r.id === revision.id) && (!branchName || branchName === status.branch_name) && (
@@ -879,6 +896,13 @@ export default function App() {
                       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5" /><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" /></svg>
                       {t("되돌리기")}
                     </button>
+                    {revision.id !== status.revision && (
+                      <button className="ghost" onClick={() => void syncTo(revision)} disabled={busy || !!status.merging}
+                        title={t("작업본을 이 리비전으로 옮깁니다. 다른 브랜치의 리비전이면 그 브랜치로 옮겨 갑니다. 미커밋 변경은 그대로 둡니다.")}>
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3v12" /><path d="m7 10 5 5 5-5" /><path d="M5 21h14" /></svg>
+                        {t("이 리비전으로 동기화")}
+                      </button>
+                    )}
                   </div>
                 )}
                 <p className="detail-ids mono muted">

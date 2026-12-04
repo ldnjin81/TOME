@@ -164,6 +164,18 @@ async fn pick_revision(path: String, revision: String, message: String) -> Resul
     .await
 }
 
+/// Brings the working copy to `revision` of any branch (Lore moves it onto that revision's
+/// branch). Local changes are kept; a conflicting one stops the sync.
+#[tauri::command]
+async fn sync_to_revision(path: String, revision: String, offline: bool) -> Result<Done<Status>, String> {
+    blocking(move || {
+        let repository = repository(&path, offline);
+        checked(repository.sync_to(&revision, false)).map_err(explain)?;
+        Ok(Done { value: scanned_status(&repository)?, commands: vec![format!("lore sync {}", arg(&revision))] })
+    })
+    .await
+}
+
 /// Every lock on `branch` (asks the server).
 #[tauri::command]
 async fn lock_board(path: String, branch: String) -> Result<Done<Vec<Lock>>, String> {
@@ -1089,6 +1101,7 @@ pub fn run() {
             commit,
             revert_revision,
             pick_revision,
+            sync_to_revision,
             lock_board,
             lock_files,
             read_view,

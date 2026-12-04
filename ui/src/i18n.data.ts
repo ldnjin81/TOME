@@ -1,4 +1,8 @@
 export const dictionary = {
+  "작업본을 이 리비전으로 옮깁니다. 다른 브랜치의 리비전이면 그 브랜치로 옮겨 갑니다. 미커밋 변경은 그대로 둡니다.": {"ko": "작업본을 이 리비전으로 옮깁니다. 다른 브랜치의 리비전이면 그 브랜치로 옮겨 갑니다. 미커밋 변경은 그대로 둡니다.", "en": "Moves the working copy to this revision. A revision of another branch moves it onto that branch. Uncommitted changes stay."},
+  "이 리비전으로 동기화": {"ko": "이 리비전으로 동기화", "en": "Sync to this revision"},
+  "{p0}의 r{p1}(으)로 동기화했습니다. 최신으로 돌아가려면 받기를 누르세요.": {"ko": "{p0}의 r{p1}(으)로 동기화했습니다. 최신으로 돌아가려면 받기를 누르세요.", "en": "Synced to r{p1} of {p0}. Press Get to go back to the latest."},
+  "r{p0}(으)로 동기화했습니다. 최신으로 돌아가려면 받기를 누르세요.": {"ko": "r{p0}(으)로 동기화했습니다. 최신으로 돌아가려면 받기를 누르세요.", "en": "Synced to r{p0}. Press Get to go back to the latest."},
   "이 작업본의 저장소가 이만큼 차면 오래된 데이터를 정리합니다. 디스크가 작으면 줄이고, 큰 에셋을 많이 오가면 늘리세요.": {"ko": "이 작업본의 저장소가 이만큼 차면 오래된 데이터를 정리합니다. 디스크가 작으면 줄이고, 큰 에셋을 많이 오가면 늘리세요.", "en": "When this working copy's store reaches this size, old data is cleaned up. Lower it on a small disk; raise it if you move many large assets."},
   "저장 공간 한도": {"ko": "저장 공간 한도", "en": "Storage limit"},
   "기본 (10GB)": {"ko": "기본 (10GB)", "en": "Default (10 GB)"},

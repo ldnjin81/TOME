@@ -237,3 +237,27 @@ fn unmergeable_types_mark_the_merge_preview() {
     let marked: Vec<_> = preview.files.iter().filter(|f| f.unmergeable).map(|f| f.path.as_str()).collect();
     assert_eq!(marked, ["b.bin"], "{preview:?}");
 }
+
+/// Syncing to a revision (Lore 0.15): an older one of this branch keeps the branch; another
+/// branch's revision moves the working copy onto that branch; the latest brings it back.
+#[test]
+fn sync_to_any_revision() {
+    let Some(server) = server() else { return };
+    let w = Work::diverged(&server, "syncto");
+    let main_hist = model::history(&ok(w.repo.history("main", 5), "history main"));
+    let f_latest = model::history(&ok(w.repo.history("f", 1), "history f"))[0].id.clone();
+
+    ok(w.repo.sync_to(&main_hist[1].id, false), "sync to an older revision");
+    let s = w.status();
+    assert_eq!((s.branch_name.as_str(), s.revision.as_str()), ("main", main_hist[1].id.as_str()));
+    assert_eq!(w.read("a.txt"), b"one\ntwo\nthree\n");
+
+    ok(w.repo.sync_to(&f_latest, false), "sync to f's revision");
+    let s = w.status();
+    assert_eq!((s.branch_name.as_str(), s.revision.as_str()), ("f", f_latest.as_str()));
+    assert!(w.dir.join("d.txt").exists());
+
+    ok(w.repo.sync_to(&main_hist[0].id, false), "sync back to main's latest");
+    let s = w.status();
+    assert_eq!((s.branch_name.as_str(), s.revision.as_str()), ("main", main_hist[0].id.as_str()));
+}
