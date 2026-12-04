@@ -1,4 +1,5 @@
 export const dictionary = {
+  "이 저장소에는 서버에 저장된 View가 {p0}개 있습니다({p1}). View 버튼에서 고를 수 있어요.": {"ko": "이 저장소에는 서버에 저장된 View가 {p0}개 있습니다({p1}). View 버튼에서 고를 수 있어요.", "en": "This repository has {p0} Views saved on the server ({p1}). Pick one from the View button."},
   "서버에 저장된 View": {"ko": "서버에 저장된 View", "en": "Views saved on the server"},
   "아직 없습니다. 아래에서 지금 규칙을 이름 붙여 저장하면 팀이 함께 씁니다.": {"ko": "아직 없습니다. 아래에서 지금 규칙을 이름 붙여 저장하면 팀이 함께 씁니다.", "en": "None yet. Name the current rules below and save them for the whole team."},
   "이름 (예: 아트만)": {"ko": "이름 (예: 아트만)", "en": "Name (e.g. Art only)"},

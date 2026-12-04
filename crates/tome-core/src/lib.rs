@@ -100,11 +100,33 @@ pub const SERVER_VIEW_PREFIX: &str = "view.";
 
 /// `lines` (a `.lore/view`) changed so that `path` (a file or, with `folder`, a folder) is in
 /// the View: a `!` rule that includes it again, added once at the end, where it wins.
+///
+/// When the View leaves `path` out with a rule naming exactly it (`/Content/Sub/`), that rule
+/// goes instead, which keeps the file short; otherwise a `!` rule is added at the end.
 pub fn view_with(lines: &[String], path: &str, folder: bool) -> Vec<String> {
-    let rule = format!("!/{}{}", path.trim_matches('/'), if folder { "/" } else { "" });
+    let exact = format!("/{}{}", path.trim_matches('/'), if folder { "/" } else { "" });
+    let rule = format!("!{exact}");
+    if lines.iter().any(|l| l.trim() == exact) {
+        return lines.iter().filter(|l| l.trim() != exact && l.trim() != rule).cloned().collect();
+    }
     let mut out: Vec<String> = lines.iter().filter(|l| l.trim() != rule).cloned().collect();
     out.push(rule);
     out
+}
+
+#[cfg(test)]
+mod view_with_tests {
+    fn v(lines: &[&str]) -> Vec<String> {
+        lines.iter().map(|l| l.to_string()).collect()
+    }
+
+    #[test]
+    fn drops_the_exact_exclusion_or_adds_an_include() {
+        assert_eq!(super::view_with(&v(&["/Content/Sub/", "/Docs/"]), "Content/Sub", true), v(&["/Docs/"]));
+        assert_eq!(super::view_with(&v(&["/Content/"]), "Content/Sub", true), v(&["/Content/", "!/Content/Sub/"]));
+        assert_eq!(super::view_with(&v(&["/Content/", "!/Content/Sub/"]), "Content/Sub", true), v(&["/Content/", "!/Content/Sub/"]));
+        assert_eq!(super::view_with(&v(&["/*.psd"]), "Art/a.psd", false), v(&["/*.psd", "!/Art/a.psd"]));
+    }
 }
 
 pub fn call<A>(function: extern "C" fn(&LoreGlobalArgs, &A, LoreEventCallbackConfig), globals: &LoreGlobalArgs, args: &A) -> CallResult {

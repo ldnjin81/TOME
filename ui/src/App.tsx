@@ -1031,7 +1031,13 @@ export default function App() {
             setSetup(false);
             setOffline(next.offline);
             void saveSettings(next);
-            void startJob({ op: 'clone', path: target, url, view, offline_ready: offlineReady, max_size: maxSizeGiB * 1024 ** 3 }, t("받기: {p0}", { p0: url.split('/').pop() }), () => void open(target, next.offline, next));
+            void startJob({ op: 'clone', path: target, url, view, offline_ready: offlineReady, max_size: maxSizeGiB * 1024 ** 3 }, t("받기: {p0}", { p0: url.split('/').pop() }), () => {
+              void open(target, next.offline, next);
+              // Views saved on the server can only be read once the working copy exists.
+              invoke<[string, string[]][]>('server_views', { path: target }).then((views) => {
+                if (views.length) addToast(t("이 저장소에는 서버에 저장된 View가 {p0}개 있습니다({p1}). View 버튼에서 고를 수 있어요.", { p0: views.length, p1: views.map(([name]) => name).slice(0, 3).join(', ') }), 'info');
+              }, () => {});
+            });
           }}
           onCancel={() => {
             setSetup(false);
