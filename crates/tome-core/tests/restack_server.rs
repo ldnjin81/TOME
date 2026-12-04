@@ -233,7 +233,7 @@ fn a_change_the_server_already_has_is_left_out() {
     let stack = a.repo.stack().unwrap();
     let plan = onto_server(&stack, &a.head());
     let d1 = plan.picks[0].id.clone();
-    let Step::Done { skipped, .. } = restack::run(&a.repo, &plan, 0).unwrap() else { panic!("conflict") };
+    let Step::Done { skipped, .. } = restack::run(&a.repo, &plan, 0).unwrap();
     assert_eq!(skipped, [d1]);
     assert_eq!(a.line(), (vec!["D2".into(), "R1 same change".into(), "B".into()], true), "no empty revision left behind");
     assert_eq!(a.read("a.txt"), b"SAME\n");
