@@ -3829,7 +3829,7 @@ dependencies = [
 
 [[package]]
 name = "tome"
-version = "0.7.1"
+version = "0.8.0"
 dependencies = [
  "lore-sys",
  "serde",
@@ -3843,7 +3843,7 @@ dependencies = [
 
 [[package]]
 name = "tome-core"
-version = "0.7.1"
+version = "0.8.0"
 dependencies = [
  "encoding_rs",
  "lore-sys",
