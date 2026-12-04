@@ -328,6 +328,32 @@ pub fn merge_preview(result: &CallResult) -> MergePreview {
     MergePreview { conflicts: conflicted.len(), files, unmergeable: Vec::new() }
 }
 
+/// A file or folder of the repository tree ([`crate::Repository::tree`]).
+#[derive(Debug, Clone, Serialize, PartialEq)]
+pub struct TreeEntry {
+    /// Repository-relative, `/`-separated, no trailing slash.
+    pub path: String,
+    pub folder: bool,
+    /// Bytes for a file; 0 for a folder.
+    pub size: u64,
+}
+
+/// The nodes of a tree dump. Lore names each node by its full path, folders with a trailing `/`.
+pub fn tree(result: &CallResult) -> Vec<TreeEntry> {
+    result
+        .data("repositoryStateDumpNode")
+        .map(|n| {
+            let name = text(&n["name"]);
+            let folder = name.ends_with('/');
+            TreeEntry {
+                path: name.trim_end_matches('/').to_string(),
+                folder,
+                size: if folder { 0 } else { n["size"].as_u64().unwrap_or(0) },
+            }
+        })
+        .collect()
+}
+
 /// A repository on the server.
 #[derive(Debug, Clone, Serialize)]
 pub struct RemoteRepository {

@@ -95,6 +95,18 @@ fn dump(value: &Value) {
 ///
 /// `globals` and `args` (and the strings they point to) must stay alive until this returns,
 /// which they do because the call blocks until the `End` event.
+/// Repository metadata keys that hold a View saved on the server ([`Repository::server_views`]).
+pub const SERVER_VIEW_PREFIX: &str = "view.";
+
+/// `lines` (a `.lore/view`) changed so that `path` (a file or, with `folder`, a folder) is in
+/// the View: a `!` rule that includes it again, added once at the end, where it wins.
+pub fn view_with(lines: &[String], path: &str, folder: bool) -> Vec<String> {
+    let rule = format!("!/{}{}", path.trim_matches('/'), if folder { "/" } else { "" });
+    let mut out: Vec<String> = lines.iter().filter(|l| l.trim() != rule).cloned().collect();
+    out.push(rule);
+    out
+}
+
 pub fn call<A>(function: extern "C" fn(&LoreGlobalArgs, &A, LoreEventCallbackConfig), globals: &LoreGlobalArgs, args: &A) -> CallResult {
     call_watching(function, globals, args, &mut |_| {})
 }
@@ -848,6 +860,38 @@ impl Repository {
         listed
     }
 
+    /// The repository tree of the current revision under `path` (empty: the root), `depth`
+    /// levels down (0: no limit). Lists what the revision holds, whatever the View leaves out.
+    pub fn tree(&self, path: &str, depth: usize) -> CallResult {
+        let args = lore::repository::LoreRepositoryDumpArgs {
+            revision: LoreString::default(),
+            path: LoreString::from_bytes(path.as_bytes()),
+            max_depth: depth,
+        };
+        call(interface::lore_repository_dump_async, &self.globals(), &args)
+    }
+
+    /// The direct children of `folder` (empty: the root) that the current revision holds but
+    /// the working copy does not: what the View leaves out (or was removed by hand). Folders
+    /// first, then by name.
+    pub fn outside_view(&self, folder: &str) -> Result<Vec<model::TreeEntry>, String> {
+        let folder = folder.trim_matches('/');
+        // A dump of a folder starts at the folder itself: one more level reaches its children.
+        let depth = if folder.is_empty() { 1 } else { 2 };
+        let result = self.tree(folder, depth);
+        if !result.ok() {
+            return Err(result.error);
+        }
+        let root = std::path::Path::new(&self.path);
+        let mut out: Vec<_> = model::tree(&result)
+            .into_iter()
+            .filter(|e| e.path.rsplit_once('/').map_or("", |(parent, _)| parent) == folder && e.path != folder)
+            .filter(|e| !root.join(&e.path).exists())
+            .collect();
+        out.sort_by(|a, b| b.folder.cmp(&a.folder).then_with(|| a.path.to_lowercase().cmp(&b.path.to_lowercase())));
+        Ok(out)
+    }
+
     /// The repository's metadata entry `key` (an empty key lists every entry).
     pub fn repository_metadata(&self, key: &str) -> CallResult {
         let args = lore::repository::LoreRepositoryMetadataGetArgs { key: LoreString::from_bytes(key.as_bytes()) };
@@ -866,6 +910,30 @@ impl Repository {
             formats: lore::interface::lore_metadata_type_array_t { ptr: &format, count: 1 },
         };
         call(interface::lore_repository_metadata_set_async, &self.globals(), &args)
+    }
+
+    /// Views saved on the server for everyone working on this repository, by name. TOME keeps
+    /// each as the repository metadata entry `view.<name>` holding the `.lore/view` lines.
+    pub fn server_views(&self) -> Result<Vec<(String, Vec<String>)>, String> {
+        let result = self.repository_metadata("");
+        if !result.ok() {
+            return Err(result.error);
+        }
+        let mut views: Vec<(String, Vec<String>)> = result
+            .data("metadata")
+            .filter_map(|m| {
+                let name = m["key"].as_str()?.strip_prefix(SERVER_VIEW_PREFIX)?.to_string();
+                let text = m["value"]["data"].as_str().unwrap_or("");
+                Some((name, text.lines().map(str::trim).filter(|l| !l.is_empty()).map(str::to_owned).collect()))
+            })
+            .collect();
+        views.sort_by(|a, b| a.0.to_lowercase().cmp(&b.0.to_lowercase()));
+        Ok(views)
+    }
+
+    /// Saves `lines` on the server as the View `name` (replacing one of that name).
+    pub fn save_server_view(&self, name: &str, lines: &[String]) -> CallResult {
+        self.set_repository_metadata(&format!("{SERVER_VIEW_PREFIX}{}", name.trim()), &lines.join("\n"))
     }
 
     /// File types the repository declares unmergeable (Lore 0.15, e.g. `uasset,umap,psd`).

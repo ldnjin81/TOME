@@ -6,7 +6,7 @@ import type { ModelStats } from './ModelViewer';
 /** three.js comes only with the first 3D model opened. */
 const ModelViewer = lazy(() => import('./ModelViewer'));
 import { invoke } from '@tauri-apps/api/core';
-import type { Asset, AssetListing, AssetPreview, ChangedFile, Lock } from './types';
+import type { Asset, AssetListing, AssetPreview, ChangedFile, Lock, TreeEntry } from './types';
 import { classTone } from './assetLogic';
 import { virtualGrid } from './assetVirtual';
 
@@ -143,11 +143,27 @@ interface Props {
   onSelect: (asset: Asset | null) => void;
   onContext: (e: React.MouseEvent, files: string[]) => void;
   onError: (message: string) => void;
+  /** The View changed here ("Add to view"). */
+  onViewChange?: () => void;
+}
+
+const OUTSIDE_KEY = 'tome.assets.outside';
+
+function formatBytes(n: number) {
+  if (n < 1024) return `${n} B`;
+  const units = ['KB', 'MB', 'GB', 'TB'];
+  let v = n / 1024, i = 0;
+  while (v >= 1024 && i < units.length - 1) { v /= 1024; i++; }
+  return `${v < 10 ? v.toFixed(1) : Math.round(v)} ${units[i]}`;
 }
 
 /** The asset browser: folder tree, and the folder's packages as thumbnails with status and lock marks. */
-export default function Assets({ path, marks, me, selected, previews, onPreviews, onSelect, onContext, onError }: Props) {
+export default function Assets({ path, marks, me, selected, previews, onPreviews, onSelect, onContext, onError, onViewChange }: Props) {
   const [folder, setFolder] = useState<string | null>(null);
+  /** Show what the View leaves out of this folder (Lore's tree, not the disk). */
+  const [showOutside, setShowOutside] = useState(() => localStorage.getItem(OUTSIDE_KEY) === '1');
+  const [outside, setOutside] = useState<TreeEntry[] | null>(null);
+  const [adding, setAdding] = useState('');
   const [listing, setListing] = useState<AssetListing | null>(null);
   const [filter, setFilter] = useState('');
   const [onlyMarked, setOnlyMarked] = useState(false);
@@ -185,6 +201,34 @@ export default function Assets({ path, marks, me, selected, previews, onPreviews
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [path, folder]);
+
+  useEffect(() => {
+    localStorage.setItem(OUTSIDE_KEY, showOutside ? '1' : '0');
+    setOutside(null);
+    if (!showOutside || folder === null) return;
+    let stale = false;
+    invoke<TreeEntry[]>('outside_view', { path, folder }).then((list) => { if (!stale) setOutside(list); }, (e) => onError(String(e)));
+    return () => { stale = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [path, folder, showOutside]);
+
+  async function addToView(entry: TreeEntry) {
+    setAdding(entry.path);
+    try {
+      await invoke('add_to_view', { path, file: entry.path, folder: entry.folder });
+      const [l, o] = await Promise.all([
+        invoke<AssetListing>('list_assets', { path, folder: folder ?? '' }),
+        invoke<TreeEntry[]>('outside_view', { path, folder: folder ?? '' }),
+      ]);
+      setListing(l);
+      setOutside(o);
+      onViewChange?.();
+    } catch (e) {
+      onError(String(e));
+    } finally {
+      setAdding('');
+    }
+  }
 
   const shown = useMemo(() => {
     if (!listing) return [];
@@ -277,6 +321,10 @@ export default function Assets({ path, marks, me, selected, previews, onPreviews
             <input type="checkbox" checked={onlyMarked} onChange={(e) => setOnlyMarked(e.target.checked)} />
             {t("변경·잠금만")}
           </label>
+          <label className="check" title={t("저장소에는 있지만 View 때문에 이 작업본에 받지 않은 파일과 폴더를 함께 보여 줍니다")}>
+            <input type="checkbox" checked={showOutside} onChange={(e) => setShowOutside(e.target.checked)} />
+            {t("범위 밖 보기")}
+          </label>
           <label className="check size" title={t("썸네일 크기")}>
             <span aria-hidden="true">▫</span>
             <input type="range" min={88} max={224} step={8} value={size} onChange={(e) => setSize(Number(e.target.value))} aria-label={t("썸네일 크기")} />
@@ -302,6 +350,25 @@ export default function Assets({ path, marks, me, selected, previews, onPreviews
           </ul>
         )}
         {listing && shown.length === 0 && (listing.assets.length > 0 || listing.folders.length === 0) && <p className="muted asset-empty">{listing.assets.length ? t("거른 결과가 없습니다") : t("이 폴더에는 에셋(.uasset·.umap)이 없습니다")}</p>}
+        {showOutside && outside && outside.length > 0 && (
+          <section className="outside-view" aria-label={t("View 밖")}>
+            <h3 className="muted small">{t("View 밖 — 이 작업본에 받지 않은 것 {p0}개", { p0: outside.length })}</h3>
+            <ul>
+              {outside.map((entry) => (
+                <li key={entry.path} className="outside-row">
+                  <span aria-hidden="true">{entry.folder ? '📁' : '·'}</span>
+                  <span className="mono">{entry.path.split('/').pop()}</span>
+                  {!entry.folder && <span className="muted small">{formatBytes(entry.size)}</span>}
+                  <button className="ghost small" onClick={() => void addToView(entry)} disabled={!!adding}
+                    title={entry.folder ? t("이 폴더를 View에 넣고 서버에서 받습니다") : t("이 파일을 View에 넣고 서버에서 받습니다")}>
+                    {adding === entry.path ? t("받는 중…") : t("View에 추가")}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+        {showOutside && outside && outside.length === 0 && <p className="muted small outside-none">{t("이 폴더에는 View 밖의 항목이 없습니다")}</p>}
         <ul ref={gridRef} className="asset-grid" style={{ '--thumb': `${size}px`, '--row-height': `${range.rowHeight}px`, paddingTop: range.top, paddingBottom: range.bottom } as React.CSSProperties}>
           {shown.slice(range.first, range.end).map((a) => {
             const preview = previews[a.path];

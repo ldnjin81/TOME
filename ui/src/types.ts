@@ -99,6 +99,13 @@ export interface Settings {
   collapsed_branch_groups: string[];
 }
 
+/** A file or folder of the repository tree (tome-core model::TreeEntry). */
+export interface TreeEntry {
+  path: string;
+  folder: boolean;
+  size: number;
+}
+
 /** A dry-run merge (tome-core model::MergePreview). */
 export interface MergePreview {
   files: Array<{ path: string; action: 'add' | 'delete' | 'change'; conflict: boolean; unmergeable: boolean }>;

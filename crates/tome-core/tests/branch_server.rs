@@ -261,3 +261,45 @@ fn sync_to_any_revision() {
     let s = w.status();
     assert_eq!((s.branch_name.as_str(), s.revision.as_str()), ("main", main_hist[0].id.as_str()));
 }
+
+/// The repository tree lists what a View leaves out of the working copy, and adding a folder
+/// back to the View brings its files in.
+#[test]
+fn outside_view_lists_and_add_to_view_restores() {
+    let Some(server) = server() else { return };
+    let w = Work::new(&server, "outsideview");
+    for d in ["Content/Sub", "Source"] {
+        std::fs::create_dir_all(w.dir.join(d)).unwrap();
+    }
+    w.commit(&[("Content/A.uasset", b"a"), ("Content/Sub/B.uasset", b"bb"), ("Source/X.cpp", b"x"), ("top.txt", b"t")], "B");
+    ok(w.repo.push("main"), "push");
+    w.repo.apply_view(&["/Content/".to_string()]).expect("narrow the view");
+    assert!(!w.dir.join("Content/A.uasset").exists());
+
+    let root = w.repo.outside_view("").expect("outside at the root");
+    assert_eq!(root.iter().map(|e| (e.path.as_str(), e.folder)).collect::<Vec<_>>(), [("Content", true)]);
+    let content = w.repo.outside_view("Content").expect("outside in Content");
+    assert_eq!(content.iter().map(|e| (e.path.as_str(), e.folder, e.size)).collect::<Vec<_>>(), [("Content/Sub", true, 0), ("Content/A.uasset", false, 1)]);
+
+    let lines = tome_core::view_with(&w.repo.view(), "Content/Sub", true);
+    w.repo.apply_view(&lines).expect("add Content/Sub to the view");
+    assert_eq!(w.read("Content/Sub/B.uasset"), b"bb");
+    assert!(!w.dir.join("Content/A.uasset").exists(), "the rest stays out");
+    assert_eq!(w.repo.outside_view("Content").unwrap().iter().map(|e| e.path.as_str()).collect::<Vec<_>>(), ["Content/A.uasset"]);
+}
+
+/// Views saved on the server: listed by name with their lines, replaced by saving again.
+#[test]
+fn server_views_round_trip() {
+    let Some(server) = server() else { return };
+    let w = Work::new(&server, "serverviews");
+    w.commit(&[("a.txt", b"a")], "B");
+    ok(w.repo.push("main"), "push");
+    assert!(w.repo.server_views().unwrap().is_empty());
+    let art = vec!["/Source/".to_string(), "/Config/".to_string()];
+    ok(w.repo.save_server_view("Art only", &art), "save Art only");
+    ok(w.repo.save_server_view("code", &["/Content/".to_string()]), "save code");
+    assert_eq!(w.repo.server_views().unwrap(), [("Art only".to_string(), art.clone()), ("code".to_string(), vec!["/Content/".to_string()])]);
+    ok(w.repo.save_server_view("code", &[]), "replace code with everything");
+    assert_eq!(w.repo.server_views().unwrap()[1], ("code".to_string(), vec![]));
+}

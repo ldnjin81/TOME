@@ -807,6 +807,7 @@ export default function App() {
               onSelect={setAsset}
               onContext={(e, files) => openMenu(e, 'file', files.join(', '), selectionFor({ files }))}
               onError={setError}
+              onViewChange={() => void invoke<string[]>('read_view', { path: path.trim() }).then(setViewLines, () => {})}
             />
           )}
           {tab === 'changes' && status && (
@@ -997,6 +998,7 @@ export default function App() {
       />}
       {view && (
         <ViewDialog
+          path={offline ? undefined : path.trim()}
           initial={view.lines}
           busy={busy}
           result={view.result}

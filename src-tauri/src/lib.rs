@@ -176,6 +176,41 @@ async fn sync_to_revision(path: String, revision: String, offline: bool) -> Resu
     .await
 }
 
+/// The direct children of `folder` that the current revision holds but the working copy does
+/// not (what the View leaves out).
+#[tauri::command]
+async fn outside_view(path: String, folder: String) -> Result<Vec<model::TreeEntry>, String> {
+    blocking(move || repository(&path, true).outside_view(&folder).map_err(explain)).await
+}
+
+/// Adds `file` (a folder with `folder`) to the View and brings its files in from the server.
+#[tauri::command]
+async fn add_to_view(path: String, file: String, folder: bool) -> Result<Done<ViewChange>, String> {
+    blocking(move || {
+        let repository = repository(&path, false);
+        let lines = tome_core::view_with(&repository.view(), &file, folder);
+        let change = repository.apply_view(&lines).map_err(explain)?;
+        Ok(Done { value: change, commands: vec!["edit .lore/view".to_string(), "lore sync --view .lore/view".to_string()] })
+    })
+    .await
+}
+
+/// Views saved on the server for this repository, by name.
+#[tauri::command]
+async fn server_views(path: String) -> Result<Vec<(String, Vec<String>)>, String> {
+    blocking(move || repository(&path, false).server_views().map_err(explain)).await
+}
+
+/// Saves `lines` on the server as the View `name`.
+#[tauri::command]
+async fn save_server_view(path: String, name: String, lines: Vec<String>) -> Result<Done<()>, String> {
+    blocking(move || {
+        checked(repository(&path, false).save_server_view(&name, &lines)).map_err(explain)?;
+        Ok(Done { value: (), commands: vec![format!("lore repository metadata set {}{} …", tome_core::SERVER_VIEW_PREFIX, arg(&name))] })
+    })
+    .await
+}
+
 /// Every lock on `branch` (asks the server).
 #[tauri::command]
 async fn lock_board(path: String, branch: String) -> Result<Done<Vec<Lock>>, String> {
@@ -1102,6 +1137,10 @@ pub fn run() {
             revert_revision,
             pick_revision,
             sync_to_revision,
+            outside_view,
+            add_to_view,
+            server_views,
+            save_server_view,
             lock_board,
             lock_files,
             read_view,

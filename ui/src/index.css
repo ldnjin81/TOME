@@ -926,3 +926,14 @@ kbd { padding: 1px 6px; border: 1px solid var(--line); border-radius: 6px; backg
 .file-tile:hover .tile-diff, .tile-diff:focus-visible { opacity: 1; }
 .badge.meta { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
 .repo-title { max-width: 260px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+
+/* View 밖 (Lore 0.15 tree): dimmed rows under the folder's assets. */
+.outside-view { margin: 8px 4px 14px; padding: 8px 10px; border: 1px dashed var(--line, rgba(127,127,127,.35)); border-radius: 10px; }
+.outside-view h3 { margin: 0 0 6px; font-weight: 500; }
+.outside-view ul { list-style: none; margin: 0; padding: 0; }
+.outside-row { display: flex; align-items: center; gap: 8px; padding: 3px 0; opacity: .72; }
+.outside-row:hover { opacity: 1; }
+.outside-row .mono { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.outside-none { margin: 4px 6px 10px; }
+.server-views { margin: 6px 0 8px; display: grid; gap: 4px; }
+.server-view-save { margin-top: 8px; }
