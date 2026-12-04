@@ -28,11 +28,14 @@ interface Props {
   /** Called with the new settings and the working copy to open (null: keep the current one). */
   onDone: (settings: Settings, open: string | null) => void;
   /** Clone `url` into `target` (a job with progress), then open it. */
-  onClone: (settings: Settings, target: string, url: string, view: string, offlineReady: boolean) => void;
+  onClone: (settings: Settings, target: string, url: string, view: string, offlineReady: boolean, maxSizeGiB: number) => void;
   onCancel: () => void;
 }
 
 /** First-run setup (and ⚙ later): the Lore server, then a working copy to open or to clone. */
+/** Store size choices for a new working copy, GiB (0 = Lore's default). */
+export const STORE_SIZES = [0, 5, 20, 50, 100, 200];
+
 export default function SetupDialog({ settings, firstRun, onUpdates, onDone, onClone, onCancel }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [server, setServer] = useState(settings.server);
@@ -41,6 +44,8 @@ export default function SetupDialog({ settings, firstRun, onUpdates, onDone, onC
   const [language, setDialogLanguage] = useState<LanguageSetting>(settings.language ?? '');
   const [source, setSource] = useState<'open' | 'clone'>('open');
   const [offlineReady, setOfflineReady] = useState(false);
+  /** Store size before compaction, GiB; 0 is Lore's default (10 GiB). */
+  const [maxSizeGiB, setMaxSizeGiB] = useState(0);
   const [openPath, setOpenPath] = useState(settings.recent[0] ?? '');
   const [repositories, setRepositories] = useState<RemoteRepository[] | null>(null);
   const [repository, setRepository] = useState('');
@@ -87,7 +92,7 @@ export default function SetupDialog({ settings, firstRun, onUpdates, onDone, onC
       return;
     }
     const view = PRESETS.find((p) => p.name === preset)?.lines.join('\n') ?? '';
-    onClone(next, target, `${server.trim().replace(/\/$/, '')}/${repository}`, view, offlineReady);
+    onClone(next, target, `${server.trim().replace(/\/$/, '')}/${repository}`, view, offlineReady, maxSizeGiB);
   }
 
   return (
@@ -202,6 +207,10 @@ export default function SetupDialog({ settings, firstRun, onUpdates, onDone, onC
               <input type="checkbox" checked={offlineReady} onChange={(e) => setOfflineReady(e.target.checked)} />
               {t("오프라인 작업 준비")}
             </label>
+            <label htmlFor="setup-store" title={t("이 작업본의 저장소가 이만큼 차면 오래된 데이터를 정리합니다. 디스크가 작으면 줄이고, 큰 에셋을 많이 오가면 늘리세요.")}>{t("저장 공간 한도")}</label>
+            <select id="setup-store" value={maxSizeGiB} onChange={(e) => setMaxSizeGiB(Number(e.target.value))}>
+              {STORE_SIZES.map((gib) => <option key={gib} value={gib}>{gib === 0 ? t("기본 (10GB)") : t("{p0}GB", { p0: gib })}</option>)}
+            </select>
             {target && <p className="muted mono target">→ {target}</p>}
           </div>
         )}

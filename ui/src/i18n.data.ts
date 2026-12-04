@@ -1,4 +1,8 @@
 export const dictionary = {
+  "이 작업본의 저장소가 이만큼 차면 오래된 데이터를 정리합니다. 디스크가 작으면 줄이고, 큰 에셋을 많이 오가면 늘리세요.": {"ko": "이 작업본의 저장소가 이만큼 차면 오래된 데이터를 정리합니다. 디스크가 작으면 줄이고, 큰 에셋을 많이 오가면 늘리세요.", "en": "When this working copy's store reaches this size, old data is cleaned up. Lower it on a small disk; raise it if you move many large assets."},
+  "저장 공간 한도": {"ko": "저장 공간 한도", "en": "Storage limit"},
+  "기본 (10GB)": {"ko": "기본 (10GB)", "en": "Default (10 GB)"},
+  "{p0}GB": {"ko": "{p0}GB", "en": "{p0} GB"},
   "충돌한 파일 중 {count}개는 이 저장소가 병합하지 않는 종류({types})입니다. 내용을 섞을 수 없으니 변경 탭에서 어느 쪽을 남길지 골라야 합니다.": {"ko": "충돌한 파일 중 {count}개는 이 저장소가 병합하지 않는 종류({types})입니다. 내용을 섞을 수 없으니 변경 탭에서 어느 쪽을 남길지 골라야 합니다.", "en": "{count} of the conflicting files are of a type this repository does not merge ({types}). Their contents cannot be combined, so choose which side to keep on the Changes screen."},
   "이 저장소는 이 종류의 파일을 병합하지 않습니다": {"ko": "이 저장소는 이 종류의 파일을 병합하지 않습니다", "en": "This repository does not merge files of this type"},
   "병합 불가": {"ko": "병합 불가", "en": "Unmergeable"},

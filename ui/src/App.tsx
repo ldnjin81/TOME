@@ -1001,11 +1001,11 @@ export default function App() {
             void saveSettings(next);
             if (target) void open(target, next.offline, next);
           }}
-          onClone={(next, target, url, view, offlineReady) => {
+          onClone={(next, target, url, view, offlineReady, maxSizeGiB) => {
             setSetup(false);
             setOffline(next.offline);
             void saveSettings(next);
-            void startJob({ op: 'clone', path: target, url, view, offline_ready: offlineReady }, t("받기: {p0}", { p0: url.split('/').pop() }), () => void open(target, next.offline, next));
+            void startJob({ op: 'clone', path: target, url, view, offline_ready: offlineReady, max_size: maxSizeGiB * 1024 ** 3 }, t("받기: {p0}", { p0: url.split('/').pop() }), () => void open(target, next.offline, next));
           }}
           onCancel={() => {
             setSetup(false);

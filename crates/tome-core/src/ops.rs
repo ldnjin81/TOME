@@ -27,6 +27,10 @@ pub enum Op {
         view: String,
         #[serde(default)]
         offline_ready: bool,
+        /// Bytes the new working copy's store keeps before compaction reclaims space (Lore 0.15
+        /// `--max-size`); 0 uses Lore's default of 10 GiB.
+        #[serde(default)]
+        max_size: u64,
     },
     /// Bring the working copy at `path` to its branch's latest revision.
     Sync { path: String },
@@ -92,12 +96,13 @@ pub fn run(job: &Job, on_progress: &mut dyn FnMut(&Progress)) -> CallResult {
         }
     };
     let result = match &job.op {
-        Op::Clone { path, url, view, offline_ready } => {
+        Op::Clone { path, url, view, offline_ready, max_size } => {
             let mut repository = Repository::open(path.clone());
             repository.identity = job.identity.clone();
             let args = lore::repository::LoreRepositoryCloneArgs {
                 repository_url: LoreString::from_bytes(url.as_bytes()),
                 view: LoreString::from_bytes(view.as_bytes()),
+                max_size: *max_size,
                 ..Default::default()
             };
             std::fs::create_dir_all(path).ok();
