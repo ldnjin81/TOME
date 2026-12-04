@@ -331,6 +331,7 @@ impl Repository {
             branch: LoreString::from_bytes(branch.as_bytes()),
             category: LoreString::default(),
             id: LoreString::default(),
+            scope: LoreString::default(),
         };
         let mut created = call(interface::lore_branch_create_async, &self.globals(), &args);
         if created.ok() {
@@ -409,6 +410,7 @@ impl Repository {
             branch: LoreString::from_bytes(name.as_bytes()),
             category: LoreString::default(),
             id: LoreString::from_bytes(id.as_bytes()),
+            scope: LoreString::default(),
         };
         let created = call(interface::lore_branch_create_async, &self.globals(), &args);
         if !created.ok() {
@@ -813,8 +815,33 @@ impl Repository {
 
     /// Every branch.
     pub fn branches(&self) -> CallResult {
-        let args = lore::branch::LoreBranchListArgs { archived: 0 };
-        call(interface::lore_branch_list_async, &self.globals(), &args)
+        self.branch_list(false)
+    }
+
+    /// Local and remote branches. Since Lore 0.15 a listing gives only the local branches unless
+    /// `remote` is set, so this lists both (the remote only when online). The local listing,
+    /// archived ones included, decides for every branch it knows: a branch archived here stays
+    /// archived even while the server still lists it. The remote adds the branches this working
+    /// copy has not seen. `archived` keeps the archived ones in the result. A failed remote
+    /// listing fails the whole call.
+    pub(crate) fn branch_list(&self, archived: bool) -> CallResult {
+        const ENTRY: &str = "branchListEntry";
+        let all = lore::branch::LoreBranchListArgs { archived: 1 };
+        let mut listed = call(interface::lore_branch_list_async, &self.globals(), &all);
+        if listed.ok() && !self.offline {
+            let remote = call(interface::lore_branch_list_async, &LoreGlobalArgs { remote: 1, ..self.globals() }, &all);
+            let known: std::collections::HashSet<String> =
+                listed.data(ENTRY).filter_map(|b| b["id"].as_str().map(str::to_owned)).collect();
+            listed.events.extend(remote.events.into_iter().filter(|e| {
+                e["tagName"] != ENTRY || e["data"]["id"].as_str().is_some_and(|id| !known.contains(id))
+            }));
+            listed.status = remote.status;
+            listed.error = remote.error;
+        }
+        if !archived {
+            listed.events.retain(|e| e["tagName"] != ENTRY || e["data"]["archived"].as_u64().unwrap_or(0) == 0);
+        }
+        listed
     }
 
     /// The files that differ from `source` to `target` (revision ids; an empty target is the

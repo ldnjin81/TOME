@@ -1,13 +1,13 @@
 # Lore's prebuilt C library TOME links (scripts/fetch-liblore.py), from
 # https://github.com/EpicGames/lore/releases. Change the version and the checksums together;
 # crates/lore-sys/src/generated.rs comes from that version's lore.h (scripts/gen_lore_sys.py).
-version = "0.14.0"
+version = "0.15.0"
 
 [sha256]
-"liblore-v0.14.0-aarch64-apple-darwin.tar.gz" = "0233553f87af407523f8c0ce4a1191aade21a9733302d93611b4fad4a200d752"
-"liblore-v0.14.0-x86_64-pc-windows-msvc.zip" = "e5a1bccd59dd8b4a5cc898f3a0e1e381a4b48f0c087df1d26f29361a76f95768"
-"liblore-v0.14.0-x86_64-unknown-linux-gnu.tar.gz" = "9cdbd569f1ae55ef08824f563daea374394fd4ef18f7aa0cb330c4dcf488006d"
+"liblore-v0.15.0-aarch64-apple-darwin.tar.gz" = "ea0eebc5b6752c5fea11dd3591feb3d89f192572cfc937f2412f2d1daef05628"
+"liblore-v0.15.0-x86_64-pc-windows-msvc.zip" = "0a5d8747523167b984784423f97995c2b957414b31f12890ad4d57fc4301a370"
+"liblore-v0.15.0-x86_64-unknown-linux-gnu.tar.gz" = "f570600290cb83fb23eeb45ac7cf1f2809597a54262aa9515a20da7f4fc451b8"
 # Lore's server, only for the integration tests (scripts/test-auth.py; fetch-liblore.py --server).
-"loreserver-v0.14.0-aarch64-apple-darwin.tar.gz" = "38192a71c9341b4d2ab5891713d2b96e59a07b3a02be70ec918e6032b3bb97f6"
-"loreserver-v0.14.0-x86_64-pc-windows-msvc.zip" = "118b9db157d85a34c5988c4d475cacc7dab50f7cef8b547ecf4c6cdb808db22f"
-"loreserver-v0.14.0-x86_64-unknown-linux-gnu.tar.gz" = "900c0b508d2bb8856d9de1824c457b10bd3b33c1e0927fdecd9ed8511446cf81"
+"loreserver-v0.15.0-aarch64-apple-darwin.tar.gz" = "5a4c6f2949a321ca1a9b88dcfa717b8dceba5d7939ee654f052dbb3c4f161b10"
+"loreserver-v0.15.0-x86_64-pc-windows-msvc.zip" = "2021939df2f8538ff776ae90c8204e1576ec4eca7bf873f41bf2bf9262126eb7"
+"loreserver-v0.15.0-x86_64-unknown-linux-gnu.tar.gz" = "99e5ea68c9b555ab847d77e678faf3e9b4a57415f33547b3fa87393a0ae525ce"

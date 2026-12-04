@@ -336,12 +336,7 @@ impl Repository {
         since: u64,
     ) -> Result<Layout, String> {
         // 보관 브랜치를 숨길 때도 병합 부모로 쓰인 보관 브랜치의 레인을 만들려면 그 정보가 필요하다.
-        let args = lore::branch::LoreBranchListArgs { archived: 1 };
-        let result = crate::call(
-            crate::interface::lore_branch_list_async,
-            &self.globals(),
-            &args,
-        );
+        let result = self.branch_list(true);
         if !result.ok() {
             return Err(result.error);
         }

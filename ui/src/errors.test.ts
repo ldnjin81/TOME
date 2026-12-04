@@ -12,6 +12,15 @@ describe('explainError', () => {
     expect(shown).toContain('(원문: Branch has diverged');
   });
 
+  it('Lore 0.15의 새 오류 코드도 안내한다', () => {
+    expect(explainError('BranchAdvanced: the branch latest revision has moved on')).toMatch(/^서버의 브랜치가 그사이 앞서 나갔습니다/);
+    expect(explainError('Oversized: name is too long')).toMatch(/^이름이나 크기가 Lore의 한도를 넘었습니다/);
+    expect(explainError('WouldBlock: instance is in use by another command or process')).toMatch(/^다른 프로그램/);
+    expect(explainError('NotSupported: metadata from a newer version')).toMatch(/^더 새 Lore가 만든 데이터라/);
+    setLanguage('en');
+    expect(explainError('BranchAdvanced')).toMatch(/^The branch moved on on the server meanwhile/);
+  });
+
   it('보관 브랜치 복원 오류는 복원 안내로, 원인 문구보다 먼저 맞춘다', () => {
     expect(explainError('A branch named feat already exists; rename or archive it before restoring')).toMatch(/^같은 이름의 활성 브랜치가 있어 복원할 수 없습니다/);
     expect(explainError('Restored feat locally, but could not push it: Disconnected from server')).toMatch(/^이 작업본에서는 복원했지만 서버에 올리지 못했습니다/);

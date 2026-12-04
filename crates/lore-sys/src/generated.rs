@@ -2,7 +2,7 @@
 #![allow(non_camel_case_types, non_upper_case_globals, dead_code, clippy::all)]
 use serde_json::{Map, Value};
 use crate::json::*;
-pub const LORE_INTERFACE_VERSION: &str = "0.14.0";
+pub const LORE_INTERFACE_VERSION: &str = "0.15.0";
 
 pub type lore_metadata_type_t = u32;
 pub const LORE_METADATA_TYPE_ADDRESS: lore_metadata_type_t = 1;
@@ -44,9 +44,68 @@ pub const LORE_REVISION_RESOLVE_TARGET_SIGNATURE: lore_revision_resolve_target_t
 pub type lore_error_code_t = i32;
 pub const LORE_ERROR_CODE_NONE: lore_error_code_t = 0;
 pub const LORE_ERROR_CODE_INVALID_ARGUMENTS: lore_error_code_t = 3;
-pub const LORE_ERROR_CODE_ADDRESS_NOT_FOUND: lore_error_code_t = 80;
-pub const LORE_ERROR_CODE_INTERNAL: lore_error_code_t = -1;
+pub const LORE_ERROR_CODE_INVALID_PATH: lore_error_code_t = 4;
+pub const LORE_ERROR_CODE_INVALID_ADDRESS: lore_error_code_t = 5;
+pub const LORE_ERROR_CODE_NOT_A_LINK: lore_error_code_t = 6;
+pub const LORE_ERROR_CODE_NOT_A_LAYER: lore_error_code_t = 7;
+pub const LORE_ERROR_CODE_INVALID_NODE_HIERARCHY: lore_error_code_t = 8;
+pub const LORE_ERROR_CODE_NOT_SUPPORTED: lore_error_code_t = 9;
+pub const LORE_ERROR_CODE_NOT_AUTHENTICATED: lore_error_code_t = 16;
+pub const LORE_ERROR_CODE_NOT_AUTHORIZED: lore_error_code_t = 17;
+pub const LORE_ERROR_CODE_TOKEN_NOT_FOUND: lore_error_code_t = 18;
+pub const LORE_ERROR_CODE_WRITE_REQUIRED: lore_error_code_t = 19;
+pub const LORE_ERROR_CODE_DISCONNECTED: lore_error_code_t = 28;
+pub const LORE_ERROR_CODE_NOT_CONNECTED: lore_error_code_t = 29;
+pub const LORE_ERROR_CODE_MAINTENANCE: lore_error_code_t = 30;
 pub const LORE_ERROR_CODE_SLOW_DOWN: lore_error_code_t = 31;
+pub const LORE_ERROR_CODE_SERVICE_UNAVAILABLE: lore_error_code_t = 32;
+pub const LORE_ERROR_CODE_CANCELLED: lore_error_code_t = 33;
+pub const LORE_ERROR_CODE_NOTHING_STAGED: lore_error_code_t = 40;
+pub const LORE_ERROR_CODE_BRANCH_ADVANCED: lore_error_code_t = 41;
+pub const LORE_ERROR_CODE_DIVERGENT: lore_error_code_t = 42;
+pub const LORE_ERROR_CODE_CONFLICT: lore_error_code_t = 43;
+pub const LORE_ERROR_CODE_LOCAL_MODIFICATIONS: lore_error_code_t = 44;
+pub const LORE_ERROR_CODE_LOCK_NOT_OWNED: lore_error_code_t = 45;
+pub const LORE_ERROR_CODE_IDENTICAL_METADATA: lore_error_code_t = 46;
+pub const LORE_ERROR_CODE_DELETE_PROTECTED: lore_error_code_t = 47;
+pub const LORE_ERROR_CODE_DELETE_CURRENT: lore_error_code_t = 48;
+pub const LORE_ERROR_CODE_DELETE_DEFAULT: lore_error_code_t = 49;
+pub const LORE_ERROR_CODE_MOUNTS_BUSY: lore_error_code_t = 51;
+pub const LORE_ERROR_CODE_LINK_DIVERGENT: lore_error_code_t = 52;
+pub const LORE_ERROR_CODE_LINK_PINS_DIVERGE: lore_error_code_t = 53;
+pub const LORE_ERROR_CODE_REPOSITORY_RENAME_INCOMPLETE: lore_error_code_t = 54;
+pub const LORE_ERROR_CODE_WOULD_BLOCK: lore_error_code_t = 55;
+pub const LORE_ERROR_CODE_ALREADY_LINKED: lore_error_code_t = 56;
+pub const LORE_ERROR_CODE_BRANCH_ALREADY_EXISTS: lore_error_code_t = 57;
+pub const LORE_ERROR_CODE_REPOSITORY_ALREADY_EXISTS: lore_error_code_t = 58;
+pub const LORE_ERROR_CODE_ALREADY_EXISTS: lore_error_code_t = 59;
+pub const LORE_ERROR_CODE_NOT_FOUND: lore_error_code_t = 79;
+pub const LORE_ERROR_CODE_ADDRESS_NOT_FOUND: lore_error_code_t = 80;
+pub const LORE_ERROR_CODE_PAYLOAD_NOT_FOUND: lore_error_code_t = 81;
+pub const LORE_ERROR_CODE_FILE_NOT_FOUND: lore_error_code_t = 82;
+pub const LORE_ERROR_CODE_NODE_NOT_FOUND: lore_error_code_t = 83;
+pub const LORE_ERROR_CODE_LINK_NOT_FOUND: lore_error_code_t = 84;
+pub const LORE_ERROR_CODE_LINK_PATH_NOT_FOUND: lore_error_code_t = 85;
+pub const LORE_ERROR_CODE_LAYER_NOT_FOUND: lore_error_code_t = 86;
+pub const LORE_ERROR_CODE_BRANCH_NOT_FOUND: lore_error_code_t = 87;
+pub const LORE_ERROR_CODE_REVISION_NOT_FOUND: lore_error_code_t = 88;
+pub const LORE_ERROR_CODE_REPOSITORY_NOT_FOUND: lore_error_code_t = 89;
+pub const LORE_ERROR_CODE_SHARED_STORE_NOT_FOUND: lore_error_code_t = 90;
+pub const LORE_ERROR_CODE_LOCK_NOT_FOUND: lore_error_code_t = 91;
+pub const LORE_ERROR_CODE_PLUGIN_NOT_FOUND: lore_error_code_t = 92;
+pub const LORE_ERROR_CODE_MISSING_IDENTITY: lore_error_code_t = 110;
+pub const LORE_ERROR_CODE_NO_REMOTE: lore_error_code_t = 111;
+pub const LORE_ERROR_CODE_PLUGIN_CONFIG_ERROR: lore_error_code_t = 112;
+pub const LORE_ERROR_CODE_PLUGIN_INIT_ERROR: lore_error_code_t = 113;
+pub const LORE_ERROR_CODE_OVERSIZED: lore_error_code_t = 118;
+pub const LORE_ERROR_CODE_MAX_HISTORY_SEARCH_DEPTH: lore_error_code_t = 119;
+pub const LORE_ERROR_CODE_INEFFICIENT_COMPRESSION: lore_error_code_t = 120;
+pub const LORE_ERROR_CODE_SHUT_DOWN: lore_error_code_t = 193;
+pub const LORE_ERROR_CODE_INTERNAL: lore_error_code_t = -1;
+pub type lore_external_root_state_t = u32;
+pub const LORE_EXTERNAL_ROOT_STATE_AVAILABLE: lore_external_root_state_t = 0;
+pub const LORE_EXTERNAL_ROOT_STATE_UNAVAILABLE: lore_external_root_state_t = 1;
+pub const LORE_EXTERNAL_ROOT_STATE_INTERRUPTED: lore_external_root_state_t = 2;
 pub type lore_file_audit_outcome_t = u32;
 pub const LORE_FILE_AUDIT_OUTCOME_ATTRIBUTED: lore_file_audit_outcome_t = 0;
 pub const LORE_FILE_AUDIT_OUTCOME_UNCOMMITTED: lore_file_audit_outcome_t = 1;
@@ -69,6 +128,9 @@ pub const LORE_REPOSITORY_INSTANCE_CLONE_PHASE_REMOVING_LEFTOVER: lore_repositor
 pub const LORE_REPOSITORY_INSTANCE_CLONE_PHASE_WRITING_RECORDS: lore_repository_instance_clone_phase_t = 1;
 pub const LORE_REPOSITORY_INSTANCE_CLONE_PHASE_COPYING: lore_repository_instance_clone_phase_t = 2;
 pub const LORE_REPOSITORY_INSTANCE_CLONE_PHASE_REGISTERING: lore_repository_instance_clone_phase_t = 3;
+pub type lore_link_pin_resolution_t = u32;
+pub const LORE_LINK_PIN_RESOLUTION_MINE: lore_link_pin_resolution_t = 0;
+pub const LORE_LINK_PIN_RESOLUTION_THEIRS: lore_link_pin_resolution_t = 1;
 pub type lore_auth_mode_t = u32;
 pub const LORE_AUTH_MODE_AUTO: lore_auth_mode_t = 0;
 pub const LORE_AUTH_MODE_GRPC: lore_auth_mode_t = 1;
@@ -91,6 +153,8 @@ pub const LORE_KEY_TYPE_REPOSITORY_METADATA: lore_key_type_t = 4;
 pub const LORE_KEY_TYPE_REPOSITORY_ID: lore_key_type_t = 5;
 pub const LORE_KEY_TYPE_INSTANCE: lore_key_type_t = 6;
 pub const LORE_KEY_TYPE_RESOLVE: lore_key_type_t = 7;
+pub const LORE_KEY_TYPE_SCOPE_METADATA: lore_key_type_t = 8;
+pub const LORE_KEY_TYPE_SCOPE_ID: lore_key_type_t = 9;
 pub type lore_node_staged_action_t = u32;
 pub const LORE_NODE_STAGED_ACTION_NONE: lore_node_staged_action_t = 0;
 pub const LORE_NODE_STAGED_ACTION_ADD: lore_node_staged_action_t = 1;
@@ -106,7 +170,6 @@ pub const LORE_COMPRESSION_MODE_OODLE: lore_compression_mode_t = 3;
 pub const LORE_COMPRESSION_MODE_ZSTD: lore_compression_mode_t = 4;
 pub type lore_event_id_t = u32;
 pub const LORE_EVENT_PROGRESS: lore_event_id_t = 0;
-pub const LORE_EVENT_ERROR: lore_event_id_t = 1;
 pub const LORE_EVENT_COMPLETE: lore_event_id_t = 2;
 pub const LORE_EVENT_METADATA: lore_event_id_t = 3;
 pub const LORE_EVENT_LOG: lore_event_id_t = 4;
@@ -351,6 +414,21 @@ pub const LORE_EVENT_REPOSITORY_INSTANCE_MOVE_COMPLETE: lore_event_id_t = 242;
 pub const LORE_EVENT_REPOSITORY_INSTANCE_CLONE_BEGIN: lore_event_id_t = 243;
 pub const LORE_EVENT_REPOSITORY_INSTANCE_CLONE_PROGRESS: lore_event_id_t = 244;
 pub const LORE_EVENT_REPOSITORY_INSTANCE_CLONE_COMPLETE: lore_event_id_t = 245;
+pub const LORE_EVENT_REVISION_GRAPH_BRANCH: lore_event_id_t = 246;
+pub const LORE_EVENT_REVISION_GRAPH_INSTANCE: lore_event_id_t = 247;
+pub const LORE_EVENT_REVISION_GRAPH_REVISION: lore_event_id_t = 248;
+pub const LORE_EVENT_REVISION_GRAPH_LOCATION_COMPLETE: lore_event_id_t = 249;
+pub const LORE_EVENT_REVISION_GRAPH_BRANCH_METADATA: lore_event_id_t = 250;
+pub const LORE_EVENT_REVISION_GRAPH_BRANCH_SYNCED: lore_event_id_t = 251;
+pub const LORE_EVENT_BRANCH_MERGE_LINK_PIN_CONFLICT: lore_event_id_t = 252;
+pub const LORE_EVENT_BRANCH_MERGE_LINK_PIN_RESOLVED: lore_event_id_t = 253;
+pub const LORE_EVENT_STORAGE_PUT_STATS: lore_event_id_t = 254;
+pub const LORE_EVENT_REVISION_GRAPH_BRANCH_PUSHED: lore_event_id_t = 255;
+pub const LORE_EVENT_SCOPE_CREATE: lore_event_id_t = 256;
+pub const LORE_EVENT_SCOPE_INFO: lore_event_id_t = 257;
+pub const LORE_EVENT_SCOPE_RENAME: lore_event_id_t = 258;
+pub const LORE_EVENT_SCOPE_ARCHIVE: lore_event_id_t = 259;
+pub const LORE_EVENT_BRANCH_SCOPE: lore_event_id_t = 260;
 pub type lore_alloc_fn = Option<unsafe extern "C" fn(usize, usize) -> *mut ::std::os::raw::c_void>;
 pub type lore_alloc_zeroed_fn = Option<unsafe extern "C" fn(usize, usize) -> *mut ::std::os::raw::c_void>;
 pub type lore_realloc_fn = Option<unsafe extern "C" fn(*mut ::std::os::raw::c_void, usize, usize) -> *mut ::std::os::raw::c_void>;
@@ -359,6 +437,7 @@ pub type lore_metadata_tag_t = u32;
 pub type lore_branch_id_t = lore_context_t;
 pub type lore_repository_id_t = lore_partition_t;
 pub type lore_node_id_t = u32;
+pub type lore_scope_id_t = lore_context_t;
 pub type lore_event_tag_t = u32;
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -373,13 +452,6 @@ pub struct lore_string_t {
     pub length: usize,
 }
 impl Default for lore_string_t { fn default() -> Self { unsafe { ::std::mem::zeroed() } } }
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct lore_error_event_data_t {
-    pub error_type: u32,
-    pub error_inner: lore_string_t,
-}
-impl Default for lore_error_event_data_t { fn default() -> Self { unsafe { ::std::mem::zeroed() } } }
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct lore_trace_location_t {
@@ -521,6 +593,7 @@ pub struct lore_auth_identity_event_data_t {
     pub authorized_domains: lore_string_t,
     pub expires: u64,
     pub token: lore_string_t,
+    pub claims: lore_string_t,
 }
 impl Default for lore_auth_identity_event_data_t { fn default() -> Self { unsafe { ::std::mem::zeroed() } } }
 #[repr(C)]
@@ -1790,6 +1863,7 @@ pub struct lore_repository_status_revision_event_data_t {
     pub remote_available: u8,
     pub remote_authorized: u8,
     pub remote_branch_exist: u8,
+    pub remote_unauthenticated: u8,
 }
 impl Default for lore_repository_status_revision_event_data_t { fn default() -> Self { unsafe { ::std::mem::zeroed() } } }
 #[repr(C)]
@@ -2028,6 +2102,7 @@ pub struct lore_revision_sync_target_event_data_t {
     pub local: u8,
     pub remote_available: u8,
     pub remote_authorized: u8,
+    pub remote_unauthenticated: u8,
 }
 impl Default for lore_revision_sync_target_event_data_t { fn default() -> Self { unsafe { ::std::mem::zeroed() } } }
 #[repr(C)]
@@ -2524,6 +2599,9 @@ pub struct lore_fragment_stats_data_t {
     pub remote_already_durable: u64,
     pub local_only_writes: u64,
     pub remote_upload_failed: u64,
+    pub remote_queries: u64,
+    pub remote_query_hits: u64,
+    pub remote_query_unsent_bytes: u64,
 }
 impl Default for lore_fragment_stats_data_t { fn default() -> Self { unsafe { ::std::mem::zeroed() } } }
 #[repr(C)]
@@ -2549,6 +2627,13 @@ pub struct lore_service_status_event_data_t {
     pub uptime_ms: u64,
     pub connection_count: u32,
     pub swfs_mount_count: u32,
+    pub external_root: lore_string_t,
+    pub external_root_state: lore_external_root_state_t,
+    pub external_leftovers: u32,
+    pub embedded: u8,
+    pub mounted_global_data_directories: lore_string_array_t,
+    pub mounted_paths: lore_string_array_t,
+    pub process_id: u32,
 }
 impl Default for lore_service_status_event_data_t { fn default() -> Self { unsafe { ::std::mem::zeroed() } } }
 #[repr(C)]
@@ -2658,9 +2743,140 @@ pub struct lore_repository_instance_clone_complete_event_data_t {
 impl Default for lore_repository_instance_clone_complete_event_data_t { fn default() -> Self { unsafe { ::std::mem::zeroed() } } }
 #[repr(C)]
 #[derive(Clone, Copy)]
+pub struct lore_revision_graph_branch_event_data_t {
+    pub id: u64,
+    pub location: lore_branch_location_t,
+    pub branch: lore_branch_id_t,
+    pub name: lore_string_t,
+    pub category: lore_string_t,
+    pub latest: lore_hash_t,
+    pub stack: lore_branch_point_array_t,
+    pub creator: lore_string_t,
+    pub created: u64,
+    pub protect: u8,
+    pub archived: u8,
+    pub divergent: u8,
+}
+impl Default for lore_revision_graph_branch_event_data_t { fn default() -> Self { unsafe { ::std::mem::zeroed() } } }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct lore_revision_graph_instance_event_data_t {
+    pub id: u64,
+    pub location: lore_branch_location_t,
+    pub instance_id: lore_instance_id_t,
+    pub path: lore_string_t,
+    pub branch: lore_branch_id_t,
+    pub revision: lore_hash_t,
+    pub stale: u8,
+}
+impl Default for lore_revision_graph_instance_event_data_t { fn default() -> Self { unsafe { ::std::mem::zeroed() } } }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct lore_revision_graph_revision_event_data_t {
+    pub id: u64,
+    pub location: lore_branch_location_t,
+    pub revision_hash: lore_hash_t,
+    pub revision_number: u64,
+    pub branch: lore_branch_id_t,
+}
+impl Default for lore_revision_graph_revision_event_data_t { fn default() -> Self { unsafe { ::std::mem::zeroed() } } }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct lore_revision_graph_location_complete_event_data_t {
+    pub id: u64,
+    pub location: lore_branch_location_t,
+    pub records: u64,
+    pub error: lore_error_detail_t,
+}
+impl Default for lore_revision_graph_location_complete_event_data_t { fn default() -> Self { unsafe { ::std::mem::zeroed() } } }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct lore_revision_graph_branch_metadata_event_data_t {
+    pub id: u64,
+    pub location: lore_branch_location_t,
+    pub branch: lore_branch_id_t,
+    pub key: lore_string_t,
+    pub value: lore_metadata_t,
+}
+impl Default for lore_revision_graph_branch_metadata_event_data_t { fn default() -> Self { unsafe { ::std::mem::zeroed() } } }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct lore_revision_graph_branch_synced_event_data_t {
+    pub id: u64,
+    pub branch: lore_branch_id_t,
+    pub previous_local_latest: lore_hash_t,
+    pub local_latest: lore_hash_t,
+}
+impl Default for lore_revision_graph_branch_synced_event_data_t { fn default() -> Self { unsafe { ::std::mem::zeroed() } } }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct lore_link_pin_side_data_t {
+    pub branch: lore_branch_id_t,
+    pub revision: lore_hash_t,
+    pub flags: u32,
+    pub source_path: lore_string_t,
+    pub message: lore_string_t,
+}
+impl Default for lore_link_pin_side_data_t { fn default() -> Self { unsafe { ::std::mem::zeroed() } } }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct lore_branch_merge_link_pin_conflict_event_data_t {
+    pub link_path: lore_string_t,
+    pub repository: lore_repository_id_t,
+    pub mine: lore_link_pin_side_data_t,
+    pub theirs: lore_link_pin_side_data_t,
+}
+impl Default for lore_branch_merge_link_pin_conflict_event_data_t { fn default() -> Self { unsafe { ::std::mem::zeroed() } } }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct lore_branch_merge_link_pin_resolved_event_data_t {
+    pub link_path: lore_string_t,
+    pub resolution: lore_link_pin_resolution_t,
+}
+impl Default for lore_branch_merge_link_pin_resolved_event_data_t { fn default() -> Self { unsafe { ::std::mem::zeroed() } } }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct lore_storage_put_stats_event_data_t {
+    pub items: u64,
+    pub items_failed: u64,
+    pub fragments: lore_fragment_stats_data_t,
+}
+impl Default for lore_storage_put_stats_event_data_t { fn default() -> Self { unsafe { ::std::mem::zeroed() } } }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct lore_revision_graph_branch_pushed_event_data_t {
+    pub id: u64,
+    pub branch: lore_branch_id_t,
+    pub revision_hash: lore_hash_t,
+    pub revision_number: u64,
+    pub fast_forward_merged: u8,
+    pub remote_latest: lore_hash_t,
+    pub local_latest: lore_hash_t,
+}
+impl Default for lore_revision_graph_branch_pushed_event_data_t { fn default() -> Self { unsafe { ::std::mem::zeroed() } } }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct lore_scope_event_data_t {
+    pub id: lore_scope_id_t,
+    pub name: lore_string_t,
+    pub creator: lore_string_t,
+    pub created: u64,
+    pub archived: u8,
+}
+impl Default for lore_scope_event_data_t { fn default() -> Self { unsafe { ::std::mem::zeroed() } } }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct lore_branch_scope_event_data_t {
+    pub branch: lore_branch_id_t,
+    pub scope: lore_scope_id_t,
+    pub name: lore_string_t,
+    pub inherited: u8,
+}
+impl Default for lore_branch_scope_event_data_t { fn default() -> Self { unsafe { ::std::mem::zeroed() } } }
+#[repr(C)]
+#[derive(Clone, Copy)]
 pub union lore_event_t_union {
     pub progress: lore_progress_event_data_t,
-    pub error: lore_error_event_data_t,
     pub complete: lore_complete_event_data_t,
     pub metadata: lore_metadata_event_data_t,
     pub log: lore_log_event_data_t,
@@ -2905,6 +3121,21 @@ pub union lore_event_t_union {
     pub repository_instance_clone_begin: lore_repository_instance_clone_begin_event_data_t,
     pub repository_instance_clone_progress: lore_repository_instance_clone_progress_event_data_t,
     pub repository_instance_clone_complete: lore_repository_instance_clone_complete_event_data_t,
+    pub revision_graph_branch: lore_revision_graph_branch_event_data_t,
+    pub revision_graph_instance: lore_revision_graph_instance_event_data_t,
+    pub revision_graph_revision: lore_revision_graph_revision_event_data_t,
+    pub revision_graph_location_complete: lore_revision_graph_location_complete_event_data_t,
+    pub revision_graph_branch_metadata: lore_revision_graph_branch_metadata_event_data_t,
+    pub revision_graph_branch_synced: lore_revision_graph_branch_synced_event_data_t,
+    pub branch_merge_link_pin_conflict: lore_branch_merge_link_pin_conflict_event_data_t,
+    pub branch_merge_link_pin_resolved: lore_branch_merge_link_pin_resolved_event_data_t,
+    pub storage_put_stats: lore_storage_put_stats_event_data_t,
+    pub revision_graph_branch_pushed: lore_revision_graph_branch_pushed_event_data_t,
+    pub scope_create: lore_scope_event_data_t,
+    pub scope_info: lore_scope_event_data_t,
+    pub scope_rename: lore_scope_event_data_t,
+    pub scope_archive: lore_scope_event_data_t,
+    pub branch_scope: lore_branch_scope_event_data_t,
 }
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -2930,6 +3161,7 @@ pub struct lore_global_args_t {
     pub search_nearest: u8,
     pub no_gc: u8,
     pub in_memory: u8,
+    pub no_background_flush: u8,
     pub file_count_limit: u64,
     pub file_size_limit: u64,
     pub compress_task_limit: u64,
@@ -2944,6 +3176,7 @@ pub struct lore_global_args_t {
     pub auth_mode: lore_auth_mode_t,
     pub trust_remote: u8,
     pub fast_flush: u8,
+    pub no_block: u8,
 }
 impl Default for lore_global_args_t { fn default() -> Self { unsafe { ::std::mem::zeroed() } } }
 #[repr(C)]
@@ -2997,6 +3230,7 @@ pub struct lore_auth_local_user_info_args_t {
     pub user_ids: lore_string_array_t,
     pub with_identity_token: u8,
     pub with_access_token: u8,
+    pub with_claims: u8,
 }
 impl Default for lore_auth_local_user_info_args_t { fn default() -> Self { unsafe { ::std::mem::zeroed() } } }
 #[repr(C)]
@@ -3013,6 +3247,7 @@ pub struct lore_branch_create_args_t {
     pub branch: lore_string_t,
     pub category: lore_string_t,
     pub id: lore_string_t,
+    pub scope: lore_string_t,
 }
 impl Default for lore_branch_create_args_t { fn default() -> Self { unsafe { ::std::mem::zeroed() } } }
 #[repr(C)]
@@ -3066,6 +3301,12 @@ pub struct lore_branch_merge_abort_args_t {
     pub ignore_links: u8,
 }
 impl Default for lore_branch_merge_abort_args_t { fn default() -> Self { unsafe { ::std::mem::zeroed() } } }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct lore_branch_merge_conflicts_list_args_t {
+    pub _unused: ::std::os::raw::c_int,
+}
+impl Default for lore_branch_merge_conflicts_list_args_t { fn default() -> Self { unsafe { ::std::mem::zeroed() } } }
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct lore_branch_merge_unresolve_args_t {
@@ -3307,6 +3548,7 @@ impl Default for lore_file_stage_move_args_t { fn default() -> Self { unsafe { :
 #[derive(Clone, Copy)]
 pub struct lore_file_dirty_args_t {
     pub paths: lore_string_array_t,
+    pub check_dirty: u8,
 }
 impl Default for lore_file_dirty_args_t { fn default() -> Self { unsafe { ::std::mem::zeroed() } } }
 #[repr(C)]
@@ -3417,6 +3659,32 @@ pub struct lore_lock_file_release_args_t {
 impl Default for lore_lock_file_release_args_t { fn default() -> Self { unsafe { ::std::mem::zeroed() } } }
 #[repr(C)]
 #[derive(Clone, Copy)]
+pub struct lore_scope_create_args_t {
+    pub name: lore_string_t,
+    pub id: lore_string_t,
+}
+impl Default for lore_scope_create_args_t { fn default() -> Self { unsafe { ::std::mem::zeroed() } } }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct lore_scope_info_args_t {
+    pub scope: lore_string_t,
+}
+impl Default for lore_scope_info_args_t { fn default() -> Self { unsafe { ::std::mem::zeroed() } } }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct lore_scope_rename_args_t {
+    pub id: lore_string_t,
+    pub name: lore_string_t,
+}
+impl Default for lore_scope_rename_args_t { fn default() -> Self { unsafe { ::std::mem::zeroed() } } }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct lore_scope_archive_args_t {
+    pub id: lore_string_t,
+}
+impl Default for lore_scope_archive_args_t { fn default() -> Self { unsafe { ::std::mem::zeroed() } } }
+#[repr(C)]
+#[derive(Clone, Copy)]
 pub struct lore_link_add_args_t {
     pub link: lore_string_t,
     pub link_path: lore_string_t,
@@ -3475,6 +3743,8 @@ pub struct lore_repository_clone_args_t {
     pub dependency_tags: lore_string_array_t,
     pub dependency_recursive: u8,
     pub dependency_depth_limit: u32,
+    pub max_capacity: u64,
+    pub max_size: u64,
 }
 impl Default for lore_repository_clone_args_t { fn default() -> Self { unsafe { ::std::mem::zeroed() } } }
 #[repr(C)]
@@ -3508,6 +3778,13 @@ pub struct lore_repository_delete_args_t {
     pub repository_url: lore_string_t,
 }
 impl Default for lore_repository_delete_args_t { fn default() -> Self { unsafe { ::std::mem::zeroed() } } }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct lore_repository_rename_args_t {
+    pub repository_url: lore_string_t,
+    pub name: lore_string_t,
+}
+impl Default for lore_repository_rename_args_t { fn default() -> Self { unsafe { ::std::mem::zeroed() } } }
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct lore_repository_flush_args_t {
@@ -3746,6 +4023,8 @@ pub struct lore_shared_store_create_args_t {
     pub remote_url: lore_string_t,
     pub path: lore_string_t,
     pub make_default: u8,
+    pub max_size: u64,
+    pub max_capacity: u64,
 }
 impl Default for lore_shared_store_create_args_t { fn default() -> Self { unsafe { ::std::mem::zeroed() } } }
 #[repr(C)]
@@ -3799,6 +4078,7 @@ pub struct lore_storage_put_item_t {
     pub data: lore_bytes_t,
     pub remote_write: u8,
     pub local_cache: u8,
+    pub remote_query: u8,
     pub fixed_size_chunk: u64,
 }
 impl Default for lore_storage_put_item_t { fn default() -> Self { unsafe { ::std::mem::zeroed() } } }
@@ -3887,6 +4167,7 @@ pub struct lore_storage_put_resolved_item_t {
     pub data: lore_bytes_t,
     pub remote_write: u8,
     pub local_cache: u8,
+    pub remote_query: u8,
     pub fixed_size_chunk: u64,
 }
 impl Default for lore_storage_put_resolved_item_t { fn default() -> Self { unsafe { ::std::mem::zeroed() } } }
@@ -3908,6 +4189,7 @@ impl Default for lore_storage_put_resolved_args_t { fn default() -> Self { unsaf
 #[derive(Clone, Copy)]
 pub struct lore_storage_close_args_t {
     pub handle: lore_store_t,
+    pub skip_flush: u8,
 }
 impl Default for lore_storage_close_args_t { fn default() -> Self { unsafe { ::std::mem::zeroed() } } }
 #[repr(C)]
@@ -4087,6 +4369,8 @@ pub struct lore_storage_put_file_item_t {
     pub path: lore_string_t,
     pub remote_write: u8,
     pub local_cache: u8,
+    pub remote_query: u8,
+    pub skip_holes: u8,
     pub fixed_size_chunk: u64,
 }
 impl Default for lore_storage_put_file_item_t { fn default() -> Self { unsafe { ::std::mem::zeroed() } } }
@@ -4140,6 +4424,8 @@ pub struct lore_storage_put_file_resolved_item_t {
     pub path: lore_string_t,
     pub remote_write: u8,
     pub local_cache: u8,
+    pub remote_query: u8,
+    pub skip_holes: u8,
     pub fixed_size_chunk: u64,
 }
 impl Default for lore_storage_put_file_resolved_item_t { fn default() -> Self { unsafe { ::std::mem::zeroed() } } }
@@ -4230,6 +4516,14 @@ pub struct lore_service_set_executable_args_t {
     pub executable: lore_string_t,
 }
 impl Default for lore_service_set_executable_args_t { fn default() -> Self { unsafe { ::std::mem::zeroed() } } }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct lore_service_set_external_directory_args_t {
+    pub path: lore_string_t,
+    pub adopt: u8,
+    pub abandon: u8,
+}
+impl Default for lore_service_set_external_directory_args_t { fn default() -> Self { unsafe { ::std::mem::zeroed() } } }
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct lore_service_set_use_automatically_args_t {
@@ -4343,6 +4637,7 @@ impl Default for lore_revision_tree_t { fn default() -> Self { unsafe { ::std::m
 pub struct lore_revision_tree_close_args_t {
     pub id: u64,
     pub handle: lore_revision_tree_t,
+    pub skip_flush: u8,
 }
 impl Default for lore_revision_tree_close_args_t { fn default() -> Self { unsafe { ::std::mem::zeroed() } } }
 #[repr(C)]
@@ -4555,6 +4850,7 @@ impl Default for lore_revision_tree_metadata_clear_args_t { fn default() -> Self
 #[derive(Clone, Copy)]
 pub struct lore_revision_tree_commit_options_t {
     pub remote_write: u8,
+    pub parent_other: lore_hash_t,
 }
 impl Default for lore_revision_tree_commit_options_t { fn default() -> Self { unsafe { ::std::mem::zeroed() } } }
 #[repr(C)]
@@ -4565,6 +4861,133 @@ pub struct lore_revision_tree_commit_args_t {
     pub options: lore_revision_tree_commit_options_t,
 }
 impl Default for lore_revision_tree_commit_args_t { fn default() -> Self { unsafe { ::std::mem::zeroed() } } }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct lore_revision_identifier_t {
+    pub hash: lore_hash_t,
+    pub branch: lore_branch_id_t,
+    pub revision_number: u64,
+}
+impl Default for lore_revision_identifier_t { fn default() -> Self { unsafe { ::std::mem::zeroed() } } }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct lore_revision_graph_revision_resolve_args_t {
+    pub id: u64,
+    pub store: lore_store_t,
+    pub repository: lore_partition_t,
+    pub revision: lore_revision_identifier_t,
+}
+impl Default for lore_revision_graph_revision_resolve_args_t { fn default() -> Self { unsafe { ::std::mem::zeroed() } } }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct lore_revision_graph_branch_resolve_args_t {
+    pub id: u64,
+    pub store: lore_store_t,
+    pub repository: lore_partition_t,
+    pub name: lore_string_t,
+}
+impl Default for lore_revision_graph_branch_resolve_args_t { fn default() -> Self { unsafe { ::std::mem::zeroed() } } }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct lore_revision_graph_branch_list_args_t {
+    pub id: u64,
+    pub store: lore_store_t,
+    pub repository: lore_partition_t,
+    pub include_archived: u8,
+    pub creator: lore_string_t,
+}
+impl Default for lore_revision_graph_branch_list_args_t { fn default() -> Self { unsafe { ::std::mem::zeroed() } } }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct lore_revision_graph_branch_metadata_get_args_t {
+    pub id: u64,
+    pub store: lore_store_t,
+    pub repository: lore_partition_t,
+    pub branch: lore_branch_id_t,
+    pub key: lore_string_t,
+}
+impl Default for lore_revision_graph_branch_metadata_get_args_t { fn default() -> Self { unsafe { ::std::mem::zeroed() } } }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct lore_revision_graph_branch_metadata_entry_t {
+    pub key: lore_string_t,
+    pub value: lore_metadata_t,
+}
+impl Default for lore_revision_graph_branch_metadata_entry_t { fn default() -> Self { unsafe { ::std::mem::zeroed() } } }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct lore_revision_graph_branch_metadata_entry_array_t {
+    pub ptr: *const lore_revision_graph_branch_metadata_entry_t,
+    pub count: usize,
+}
+impl Default for lore_revision_graph_branch_metadata_entry_array_t { fn default() -> Self { unsafe { ::std::mem::zeroed() } } }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct lore_revision_graph_branch_metadata_set_args_t {
+    pub id: u64,
+    pub store: lore_store_t,
+    pub repository: lore_partition_t,
+    pub branch: lore_branch_id_t,
+    pub entries: lore_revision_graph_branch_metadata_entry_array_t,
+    pub remove: lore_string_array_t,
+}
+impl Default for lore_revision_graph_branch_metadata_set_args_t { fn default() -> Self { unsafe { ::std::mem::zeroed() } } }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct lore_revision_graph_branch_create_args_t {
+    pub id: u64,
+    pub store: lore_store_t,
+    pub repository: lore_partition_t,
+    pub name: lore_string_t,
+    pub category: lore_string_t,
+    pub from: lore_revision_identifier_t,
+    pub scope: lore_scope_id_t,
+}
+impl Default for lore_revision_graph_branch_create_args_t { fn default() -> Self { unsafe { ::std::mem::zeroed() } } }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct lore_revision_graph_branch_archive_args_t {
+    pub id: u64,
+    pub store: lore_store_t,
+    pub repository: lore_partition_t,
+    pub branch: lore_branch_id_t,
+}
+impl Default for lore_revision_graph_branch_archive_args_t { fn default() -> Self { unsafe { ::std::mem::zeroed() } } }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct lore_revision_graph_branch_sync_options_t {
+    pub force: u8,
+    pub expected_local_latest: lore_hash_t,
+}
+impl Default for lore_revision_graph_branch_sync_options_t { fn default() -> Self { unsafe { ::std::mem::zeroed() } } }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct lore_revision_graph_branch_sync_args_t {
+    pub id: u64,
+    pub store: lore_store_t,
+    pub repository: lore_partition_t,
+    pub branch: lore_branch_id_t,
+    pub target: lore_revision_identifier_t,
+    pub options: lore_revision_graph_branch_sync_options_t,
+}
+impl Default for lore_revision_graph_branch_sync_args_t { fn default() -> Self { unsafe { ::std::mem::zeroed() } } }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct lore_revision_graph_branch_push_options_t {
+    pub force: u8,
+    pub fast_forward_merge: u8,
+}
+impl Default for lore_revision_graph_branch_push_options_t { fn default() -> Self { unsafe { ::std::mem::zeroed() } } }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct lore_revision_graph_branch_push_args_t {
+    pub id: u64,
+    pub store: lore_store_t,
+    pub repository: lore_partition_t,
+    pub branch: lore_branch_id_t,
+    pub options: lore_revision_graph_branch_push_options_t,
+}
+impl Default for lore_revision_graph_branch_push_args_t { fn default() -> Self { unsafe { ::std::mem::zeroed() } } }
 pub type Address = lore_address_t;
 pub type AuthMode = lore_auth_mode_t;
 pub type BranchId = lore_branch_id_t;
@@ -4720,7 +5143,6 @@ pub type LoreDependencyResolveItemEventData = lore_dependency_resolve_item_event
 pub type LoreEndEventData = lore_end_event_data_t;
 pub type LoreErrorCode = lore_error_code_t;
 pub type LoreErrorDetail = lore_error_detail_t;
-pub type LoreErrorEventData = lore_error_event_data_t;
 pub type LoreEvent = lore_event_t;
 pub type LoreEventCallbackConfig = lore_event_callback_config_t;
 pub type LoreEvent_Tag = lore_event_tag_t;
@@ -5110,6 +5532,8 @@ pub mod raw {
         pub fn lore_branch_list_async(globals: *const lore_global_args_t, args: *const lore_branch_list_args_t, callback: lore_event_callback_config_t);
         pub fn lore_branch_merge_abort(globals: *const lore_global_args_t, args: *const lore_branch_merge_abort_args_t, callback: lore_event_callback_config_t) -> i32;
         pub fn lore_branch_merge_abort_async(globals: *const lore_global_args_t, args: *const lore_branch_merge_abort_args_t, callback: lore_event_callback_config_t);
+        pub fn lore_branch_merge_conflicts_list(globals: *const lore_global_args_t, args: *const lore_branch_merge_conflicts_list_args_t, callback: lore_event_callback_config_t) -> i32;
+        pub fn lore_branch_merge_conflicts_list_async(globals: *const lore_global_args_t, args: *const lore_branch_merge_conflicts_list_args_t, callback: lore_event_callback_config_t);
         pub fn lore_branch_merge_unresolve(globals: *const lore_global_args_t, args: *const lore_branch_merge_unresolve_args_t, callback: lore_event_callback_config_t) -> i32;
         pub fn lore_branch_merge_unresolve_async(globals: *const lore_global_args_t, args: *const lore_branch_merge_unresolve_args_t, callback: lore_event_callback_config_t);
         pub fn lore_branch_merge_into(globals: *const lore_global_args_t, args: *const lore_branch_merge_into_args_t, callback: lore_event_callback_config_t) -> i32;
@@ -5194,6 +5618,14 @@ pub mod raw {
         pub fn lore_lock_file_query_async(globals: *const lore_global_args_t, args: *const lore_lock_file_query_args_t, callback: lore_event_callback_config_t);
         pub fn lore_lock_file_release(globals: *const lore_global_args_t, args: *const lore_lock_file_release_args_t, callback: lore_event_callback_config_t) -> i32;
         pub fn lore_lock_file_release_async(globals: *const lore_global_args_t, args: *const lore_lock_file_release_args_t, callback: lore_event_callback_config_t);
+        pub fn lore_scope_create(globals: *const lore_global_args_t, args: *const lore_scope_create_args_t, callback: lore_event_callback_config_t) -> i32;
+        pub fn lore_scope_create_async(globals: *const lore_global_args_t, args: *const lore_scope_create_args_t, callback: lore_event_callback_config_t);
+        pub fn lore_scope_info(globals: *const lore_global_args_t, args: *const lore_scope_info_args_t, callback: lore_event_callback_config_t) -> i32;
+        pub fn lore_scope_info_async(globals: *const lore_global_args_t, args: *const lore_scope_info_args_t, callback: lore_event_callback_config_t);
+        pub fn lore_scope_rename(globals: *const lore_global_args_t, args: *const lore_scope_rename_args_t, callback: lore_event_callback_config_t) -> i32;
+        pub fn lore_scope_rename_async(globals: *const lore_global_args_t, args: *const lore_scope_rename_args_t, callback: lore_event_callback_config_t);
+        pub fn lore_scope_archive(globals: *const lore_global_args_t, args: *const lore_scope_archive_args_t, callback: lore_event_callback_config_t) -> i32;
+        pub fn lore_scope_archive_async(globals: *const lore_global_args_t, args: *const lore_scope_archive_args_t, callback: lore_event_callback_config_t);
         pub fn lore_link_add(globals: *const lore_global_args_t, args: *const lore_link_add_args_t, callback: lore_event_callback_config_t) -> i32;
         pub fn lore_link_add_async(globals: *const lore_global_args_t, args: *const lore_link_add_args_t, callback: lore_event_callback_config_t);
         pub fn lore_link_remove(globals: *const lore_global_args_t, args: *const lore_link_remove_args_t, callback: lore_event_callback_config_t) -> i32;
@@ -5216,6 +5648,8 @@ pub mod raw {
         pub fn lore_repository_create_async(globals: *const lore_global_args_t, args: *const lore_repository_create_args_t, callback: lore_event_callback_config_t);
         pub fn lore_repository_delete(globals: *const lore_global_args_t, args: *const lore_repository_delete_args_t, callback: lore_event_callback_config_t) -> i32;
         pub fn lore_repository_delete_async(globals: *const lore_global_args_t, args: *const lore_repository_delete_args_t, callback: lore_event_callback_config_t);
+        pub fn lore_repository_rename(globals: *const lore_global_args_t, args: *const lore_repository_rename_args_t, callback: lore_event_callback_config_t) -> i32;
+        pub fn lore_repository_rename_async(globals: *const lore_global_args_t, args: *const lore_repository_rename_args_t, callback: lore_event_callback_config_t);
         pub fn lore_repository_flush(globals: *const lore_global_args_t, args: *const lore_repository_flush_args_t, callback: lore_event_callback_config_t) -> i32;
         pub fn lore_repository_flush_async(globals: *const lore_global_args_t, args: *const lore_repository_flush_args_t, callback: lore_event_callback_config_t);
         pub fn lore_repository_gc(globals: *const lore_global_args_t, args: *const lore_repository_gc_args_t, callback: lore_event_callback_config_t) -> i32;
@@ -5332,6 +5766,8 @@ pub mod raw {
         pub fn lore_service_status_async(globals: *const lore_global_args_t, args: *const lore_service_status_args_t, callback: lore_event_callback_config_t);
         pub fn lore_service_set_executable(globals: *const lore_global_args_t, args: *const lore_service_set_executable_args_t, callback: lore_event_callback_config_t) -> i32;
         pub fn lore_service_set_executable_async(globals: *const lore_global_args_t, args: *const lore_service_set_executable_args_t, callback: lore_event_callback_config_t);
+        pub fn lore_service_set_external_directory(globals: *const lore_global_args_t, args: *const lore_service_set_external_directory_args_t, callback: lore_event_callback_config_t) -> i32;
+        pub fn lore_service_set_external_directory_async(globals: *const lore_global_args_t, args: *const lore_service_set_external_directory_args_t, callback: lore_event_callback_config_t);
         pub fn lore_service_set_use_automatically(globals: *const lore_global_args_t, args: *const lore_service_set_use_automatically_args_t, callback: lore_event_callback_config_t) -> i32;
         pub fn lore_service_set_use_automatically_async(globals: *const lore_global_args_t, args: *const lore_service_set_use_automatically_args_t, callback: lore_event_callback_config_t);
         pub fn lore_notification_subscribe(globals: *const lore_global_args_t, args: *const lore_notification_subscribe_args_t, callback: lore_event_callback_config_t) -> i32;
@@ -5394,6 +5830,24 @@ pub mod raw {
         pub fn lore_revision_tree_metadata_clear_async(globals: *const lore_global_args_t, args: *const lore_revision_tree_metadata_clear_args_t, callback: lore_event_callback_config_t);
         pub fn lore_revision_tree_commit(globals: *const lore_global_args_t, args: *const lore_revision_tree_commit_args_t, callback: lore_event_callback_config_t) -> i32;
         pub fn lore_revision_tree_commit_async(globals: *const lore_global_args_t, args: *const lore_revision_tree_commit_args_t, callback: lore_event_callback_config_t);
+        pub fn lore_revision_graph_revision_resolve(globals: *const lore_global_args_t, args: *const lore_revision_graph_revision_resolve_args_t, callback: lore_event_callback_config_t) -> i32;
+        pub fn lore_revision_graph_revision_resolve_async(globals: *const lore_global_args_t, args: *const lore_revision_graph_revision_resolve_args_t, callback: lore_event_callback_config_t);
+        pub fn lore_revision_graph_branch_resolve(globals: *const lore_global_args_t, args: *const lore_revision_graph_branch_resolve_args_t, callback: lore_event_callback_config_t) -> i32;
+        pub fn lore_revision_graph_branch_resolve_async(globals: *const lore_global_args_t, args: *const lore_revision_graph_branch_resolve_args_t, callback: lore_event_callback_config_t);
+        pub fn lore_revision_graph_branch_list(globals: *const lore_global_args_t, args: *const lore_revision_graph_branch_list_args_t, callback: lore_event_callback_config_t) -> i32;
+        pub fn lore_revision_graph_branch_list_async(globals: *const lore_global_args_t, args: *const lore_revision_graph_branch_list_args_t, callback: lore_event_callback_config_t);
+        pub fn lore_revision_graph_branch_metadata_get(globals: *const lore_global_args_t, args: *const lore_revision_graph_branch_metadata_get_args_t, callback: lore_event_callback_config_t) -> i32;
+        pub fn lore_revision_graph_branch_metadata_get_async(globals: *const lore_global_args_t, args: *const lore_revision_graph_branch_metadata_get_args_t, callback: lore_event_callback_config_t);
+        pub fn lore_revision_graph_branch_metadata_set(globals: *const lore_global_args_t, args: *const lore_revision_graph_branch_metadata_set_args_t, callback: lore_event_callback_config_t) -> i32;
+        pub fn lore_revision_graph_branch_metadata_set_async(globals: *const lore_global_args_t, args: *const lore_revision_graph_branch_metadata_set_args_t, callback: lore_event_callback_config_t);
+        pub fn lore_revision_graph_branch_create(globals: *const lore_global_args_t, args: *const lore_revision_graph_branch_create_args_t, callback: lore_event_callback_config_t) -> i32;
+        pub fn lore_revision_graph_branch_create_async(globals: *const lore_global_args_t, args: *const lore_revision_graph_branch_create_args_t, callback: lore_event_callback_config_t);
+        pub fn lore_revision_graph_branch_archive(globals: *const lore_global_args_t, args: *const lore_revision_graph_branch_archive_args_t, callback: lore_event_callback_config_t) -> i32;
+        pub fn lore_revision_graph_branch_archive_async(globals: *const lore_global_args_t, args: *const lore_revision_graph_branch_archive_args_t, callback: lore_event_callback_config_t);
+        pub fn lore_revision_graph_branch_sync(globals: *const lore_global_args_t, args: *const lore_revision_graph_branch_sync_args_t, callback: lore_event_callback_config_t) -> i32;
+        pub fn lore_revision_graph_branch_sync_async(globals: *const lore_global_args_t, args: *const lore_revision_graph_branch_sync_args_t, callback: lore_event_callback_config_t);
+        pub fn lore_revision_graph_branch_push(globals: *const lore_global_args_t, args: *const lore_revision_graph_branch_push_args_t, callback: lore_event_callback_config_t) -> i32;
+        pub fn lore_revision_graph_branch_push_async(globals: *const lore_global_args_t, args: *const lore_revision_graph_branch_push_args_t, callback: lore_event_callback_config_t);
         pub fn lore_set_compression_mode(mode: u32) -> i32;
         pub fn lore_set_compression_level(level: i32) -> i32;
     }
@@ -5428,6 +5882,8 @@ pub extern "C" fn lore_branch_list(globals: &lore_global_args_t, args: &lore_bra
 pub extern "C" fn lore_branch_list_async(globals: &lore_global_args_t, args: &lore_branch_list_args_t, callback: lore_event_callback_config_t) { unsafe { raw::lore_branch_list_async(globals, args, callback); } }
 pub extern "C" fn lore_branch_merge_abort(globals: &lore_global_args_t, args: &lore_branch_merge_abort_args_t, callback: lore_event_callback_config_t) { unsafe { raw::lore_branch_merge_abort(globals, args, callback); } }
 pub extern "C" fn lore_branch_merge_abort_async(globals: &lore_global_args_t, args: &lore_branch_merge_abort_args_t, callback: lore_event_callback_config_t) { unsafe { raw::lore_branch_merge_abort_async(globals, args, callback); } }
+pub extern "C" fn lore_branch_merge_conflicts_list(globals: &lore_global_args_t, args: &lore_branch_merge_conflicts_list_args_t, callback: lore_event_callback_config_t) { unsafe { raw::lore_branch_merge_conflicts_list(globals, args, callback); } }
+pub extern "C" fn lore_branch_merge_conflicts_list_async(globals: &lore_global_args_t, args: &lore_branch_merge_conflicts_list_args_t, callback: lore_event_callback_config_t) { unsafe { raw::lore_branch_merge_conflicts_list_async(globals, args, callback); } }
 pub extern "C" fn lore_branch_merge_unresolve(globals: &lore_global_args_t, args: &lore_branch_merge_unresolve_args_t, callback: lore_event_callback_config_t) { unsafe { raw::lore_branch_merge_unresolve(globals, args, callback); } }
 pub extern "C" fn lore_branch_merge_unresolve_async(globals: &lore_global_args_t, args: &lore_branch_merge_unresolve_args_t, callback: lore_event_callback_config_t) { unsafe { raw::lore_branch_merge_unresolve_async(globals, args, callback); } }
 pub extern "C" fn lore_branch_merge_into(globals: &lore_global_args_t, args: &lore_branch_merge_into_args_t, callback: lore_event_callback_config_t) { unsafe { raw::lore_branch_merge_into(globals, args, callback); } }
@@ -5512,6 +5968,14 @@ pub extern "C" fn lore_lock_file_query(globals: &lore_global_args_t, args: &lore
 pub extern "C" fn lore_lock_file_query_async(globals: &lore_global_args_t, args: &lore_lock_file_query_args_t, callback: lore_event_callback_config_t) { unsafe { raw::lore_lock_file_query_async(globals, args, callback); } }
 pub extern "C" fn lore_lock_file_release(globals: &lore_global_args_t, args: &lore_lock_file_release_args_t, callback: lore_event_callback_config_t) { unsafe { raw::lore_lock_file_release(globals, args, callback); } }
 pub extern "C" fn lore_lock_file_release_async(globals: &lore_global_args_t, args: &lore_lock_file_release_args_t, callback: lore_event_callback_config_t) { unsafe { raw::lore_lock_file_release_async(globals, args, callback); } }
+pub extern "C" fn lore_scope_create(globals: &lore_global_args_t, args: &lore_scope_create_args_t, callback: lore_event_callback_config_t) { unsafe { raw::lore_scope_create(globals, args, callback); } }
+pub extern "C" fn lore_scope_create_async(globals: &lore_global_args_t, args: &lore_scope_create_args_t, callback: lore_event_callback_config_t) { unsafe { raw::lore_scope_create_async(globals, args, callback); } }
+pub extern "C" fn lore_scope_info(globals: &lore_global_args_t, args: &lore_scope_info_args_t, callback: lore_event_callback_config_t) { unsafe { raw::lore_scope_info(globals, args, callback); } }
+pub extern "C" fn lore_scope_info_async(globals: &lore_global_args_t, args: &lore_scope_info_args_t, callback: lore_event_callback_config_t) { unsafe { raw::lore_scope_info_async(globals, args, callback); } }
+pub extern "C" fn lore_scope_rename(globals: &lore_global_args_t, args: &lore_scope_rename_args_t, callback: lore_event_callback_config_t) { unsafe { raw::lore_scope_rename(globals, args, callback); } }
+pub extern "C" fn lore_scope_rename_async(globals: &lore_global_args_t, args: &lore_scope_rename_args_t, callback: lore_event_callback_config_t) { unsafe { raw::lore_scope_rename_async(globals, args, callback); } }
+pub extern "C" fn lore_scope_archive(globals: &lore_global_args_t, args: &lore_scope_archive_args_t, callback: lore_event_callback_config_t) { unsafe { raw::lore_scope_archive(globals, args, callback); } }
+pub extern "C" fn lore_scope_archive_async(globals: &lore_global_args_t, args: &lore_scope_archive_args_t, callback: lore_event_callback_config_t) { unsafe { raw::lore_scope_archive_async(globals, args, callback); } }
 pub extern "C" fn lore_link_add(globals: &lore_global_args_t, args: &lore_link_add_args_t, callback: lore_event_callback_config_t) { unsafe { raw::lore_link_add(globals, args, callback); } }
 pub extern "C" fn lore_link_add_async(globals: &lore_global_args_t, args: &lore_link_add_args_t, callback: lore_event_callback_config_t) { unsafe { raw::lore_link_add_async(globals, args, callback); } }
 pub extern "C" fn lore_link_remove(globals: &lore_global_args_t, args: &lore_link_remove_args_t, callback: lore_event_callback_config_t) { unsafe { raw::lore_link_remove(globals, args, callback); } }
@@ -5534,6 +5998,8 @@ pub extern "C" fn lore_repository_create(globals: &lore_global_args_t, args: &lo
 pub extern "C" fn lore_repository_create_async(globals: &lore_global_args_t, args: &lore_repository_create_args_t, callback: lore_event_callback_config_t) { unsafe { raw::lore_repository_create_async(globals, args, callback); } }
 pub extern "C" fn lore_repository_delete(globals: &lore_global_args_t, args: &lore_repository_delete_args_t, callback: lore_event_callback_config_t) { unsafe { raw::lore_repository_delete(globals, args, callback); } }
 pub extern "C" fn lore_repository_delete_async(globals: &lore_global_args_t, args: &lore_repository_delete_args_t, callback: lore_event_callback_config_t) { unsafe { raw::lore_repository_delete_async(globals, args, callback); } }
+pub extern "C" fn lore_repository_rename(globals: &lore_global_args_t, args: &lore_repository_rename_args_t, callback: lore_event_callback_config_t) { unsafe { raw::lore_repository_rename(globals, args, callback); } }
+pub extern "C" fn lore_repository_rename_async(globals: &lore_global_args_t, args: &lore_repository_rename_args_t, callback: lore_event_callback_config_t) { unsafe { raw::lore_repository_rename_async(globals, args, callback); } }
 pub extern "C" fn lore_repository_flush(globals: &lore_global_args_t, args: &lore_repository_flush_args_t, callback: lore_event_callback_config_t) { unsafe { raw::lore_repository_flush(globals, args, callback); } }
 pub extern "C" fn lore_repository_flush_async(globals: &lore_global_args_t, args: &lore_repository_flush_args_t, callback: lore_event_callback_config_t) { unsafe { raw::lore_repository_flush_async(globals, args, callback); } }
 pub extern "C" fn lore_repository_gc(globals: &lore_global_args_t, args: &lore_repository_gc_args_t, callback: lore_event_callback_config_t) { unsafe { raw::lore_repository_gc(globals, args, callback); } }
@@ -5650,6 +6116,8 @@ pub extern "C" fn lore_service_status(globals: &lore_global_args_t, args: &lore_
 pub extern "C" fn lore_service_status_async(globals: &lore_global_args_t, args: &lore_service_status_args_t, callback: lore_event_callback_config_t) { unsafe { raw::lore_service_status_async(globals, args, callback); } }
 pub extern "C" fn lore_service_set_executable(globals: &lore_global_args_t, args: &lore_service_set_executable_args_t, callback: lore_event_callback_config_t) { unsafe { raw::lore_service_set_executable(globals, args, callback); } }
 pub extern "C" fn lore_service_set_executable_async(globals: &lore_global_args_t, args: &lore_service_set_executable_args_t, callback: lore_event_callback_config_t) { unsafe { raw::lore_service_set_executable_async(globals, args, callback); } }
+pub extern "C" fn lore_service_set_external_directory(globals: &lore_global_args_t, args: &lore_service_set_external_directory_args_t, callback: lore_event_callback_config_t) { unsafe { raw::lore_service_set_external_directory(globals, args, callback); } }
+pub extern "C" fn lore_service_set_external_directory_async(globals: &lore_global_args_t, args: &lore_service_set_external_directory_args_t, callback: lore_event_callback_config_t) { unsafe { raw::lore_service_set_external_directory_async(globals, args, callback); } }
 pub extern "C" fn lore_service_set_use_automatically(globals: &lore_global_args_t, args: &lore_service_set_use_automatically_args_t, callback: lore_event_callback_config_t) { unsafe { raw::lore_service_set_use_automatically(globals, args, callback); } }
 pub extern "C" fn lore_service_set_use_automatically_async(globals: &lore_global_args_t, args: &lore_service_set_use_automatically_args_t, callback: lore_event_callback_config_t) { unsafe { raw::lore_service_set_use_automatically_async(globals, args, callback); } }
 pub extern "C" fn lore_notification_subscribe(globals: &lore_global_args_t, args: &lore_notification_subscribe_args_t, callback: lore_event_callback_config_t) { unsafe { raw::lore_notification_subscribe(globals, args, callback); } }
@@ -5706,6 +6174,24 @@ pub extern "C" fn lore_revision_tree_metadata_clear(globals: &lore_global_args_t
 pub extern "C" fn lore_revision_tree_metadata_clear_async(globals: &lore_global_args_t, args: &lore_revision_tree_metadata_clear_args_t, callback: lore_event_callback_config_t) { unsafe { raw::lore_revision_tree_metadata_clear_async(globals, args, callback); } }
 pub extern "C" fn lore_revision_tree_commit(globals: &lore_global_args_t, args: &lore_revision_tree_commit_args_t, callback: lore_event_callback_config_t) { unsafe { raw::lore_revision_tree_commit(globals, args, callback); } }
 pub extern "C" fn lore_revision_tree_commit_async(globals: &lore_global_args_t, args: &lore_revision_tree_commit_args_t, callback: lore_event_callback_config_t) { unsafe { raw::lore_revision_tree_commit_async(globals, args, callback); } }
+pub extern "C" fn lore_revision_graph_revision_resolve(globals: &lore_global_args_t, args: &lore_revision_graph_revision_resolve_args_t, callback: lore_event_callback_config_t) { unsafe { raw::lore_revision_graph_revision_resolve(globals, args, callback); } }
+pub extern "C" fn lore_revision_graph_revision_resolve_async(globals: &lore_global_args_t, args: &lore_revision_graph_revision_resolve_args_t, callback: lore_event_callback_config_t) { unsafe { raw::lore_revision_graph_revision_resolve_async(globals, args, callback); } }
+pub extern "C" fn lore_revision_graph_branch_resolve(globals: &lore_global_args_t, args: &lore_revision_graph_branch_resolve_args_t, callback: lore_event_callback_config_t) { unsafe { raw::lore_revision_graph_branch_resolve(globals, args, callback); } }
+pub extern "C" fn lore_revision_graph_branch_resolve_async(globals: &lore_global_args_t, args: &lore_revision_graph_branch_resolve_args_t, callback: lore_event_callback_config_t) { unsafe { raw::lore_revision_graph_branch_resolve_async(globals, args, callback); } }
+pub extern "C" fn lore_revision_graph_branch_list(globals: &lore_global_args_t, args: &lore_revision_graph_branch_list_args_t, callback: lore_event_callback_config_t) { unsafe { raw::lore_revision_graph_branch_list(globals, args, callback); } }
+pub extern "C" fn lore_revision_graph_branch_list_async(globals: &lore_global_args_t, args: &lore_revision_graph_branch_list_args_t, callback: lore_event_callback_config_t) { unsafe { raw::lore_revision_graph_branch_list_async(globals, args, callback); } }
+pub extern "C" fn lore_revision_graph_branch_metadata_get(globals: &lore_global_args_t, args: &lore_revision_graph_branch_metadata_get_args_t, callback: lore_event_callback_config_t) { unsafe { raw::lore_revision_graph_branch_metadata_get(globals, args, callback); } }
+pub extern "C" fn lore_revision_graph_branch_metadata_get_async(globals: &lore_global_args_t, args: &lore_revision_graph_branch_metadata_get_args_t, callback: lore_event_callback_config_t) { unsafe { raw::lore_revision_graph_branch_metadata_get_async(globals, args, callback); } }
+pub extern "C" fn lore_revision_graph_branch_metadata_set(globals: &lore_global_args_t, args: &lore_revision_graph_branch_metadata_set_args_t, callback: lore_event_callback_config_t) { unsafe { raw::lore_revision_graph_branch_metadata_set(globals, args, callback); } }
+pub extern "C" fn lore_revision_graph_branch_metadata_set_async(globals: &lore_global_args_t, args: &lore_revision_graph_branch_metadata_set_args_t, callback: lore_event_callback_config_t) { unsafe { raw::lore_revision_graph_branch_metadata_set_async(globals, args, callback); } }
+pub extern "C" fn lore_revision_graph_branch_create(globals: &lore_global_args_t, args: &lore_revision_graph_branch_create_args_t, callback: lore_event_callback_config_t) { unsafe { raw::lore_revision_graph_branch_create(globals, args, callback); } }
+pub extern "C" fn lore_revision_graph_branch_create_async(globals: &lore_global_args_t, args: &lore_revision_graph_branch_create_args_t, callback: lore_event_callback_config_t) { unsafe { raw::lore_revision_graph_branch_create_async(globals, args, callback); } }
+pub extern "C" fn lore_revision_graph_branch_archive(globals: &lore_global_args_t, args: &lore_revision_graph_branch_archive_args_t, callback: lore_event_callback_config_t) { unsafe { raw::lore_revision_graph_branch_archive(globals, args, callback); } }
+pub extern "C" fn lore_revision_graph_branch_archive_async(globals: &lore_global_args_t, args: &lore_revision_graph_branch_archive_args_t, callback: lore_event_callback_config_t) { unsafe { raw::lore_revision_graph_branch_archive_async(globals, args, callback); } }
+pub extern "C" fn lore_revision_graph_branch_sync(globals: &lore_global_args_t, args: &lore_revision_graph_branch_sync_args_t, callback: lore_event_callback_config_t) { unsafe { raw::lore_revision_graph_branch_sync(globals, args, callback); } }
+pub extern "C" fn lore_revision_graph_branch_sync_async(globals: &lore_global_args_t, args: &lore_revision_graph_branch_sync_args_t, callback: lore_event_callback_config_t) { unsafe { raw::lore_revision_graph_branch_sync_async(globals, args, callback); } }
+pub extern "C" fn lore_revision_graph_branch_push(globals: &lore_global_args_t, args: &lore_revision_graph_branch_push_args_t, callback: lore_event_callback_config_t) { unsafe { raw::lore_revision_graph_branch_push(globals, args, callback); } }
+pub extern "C" fn lore_revision_graph_branch_push_async(globals: &lore_global_args_t, args: &lore_revision_graph_branch_push_args_t, callback: lore_event_callback_config_t) { unsafe { raw::lore_revision_graph_branch_push_async(globals, args, callback); } }
 /// Shuts the library down; call it once every call has ended (see lore.h).
 pub fn lore_shutdown() -> i32 { unsafe { raw::lore_shutdown() } }
 pub fn enum_lore_metadata_type_t(v: lore_metadata_type_t) -> Value { match v {
@@ -5755,9 +6241,69 @@ pub fn enum_lore_revision_resolve_target_t(v: lore_revision_resolve_target_t) ->
 pub fn enum_lore_error_code_t(v: lore_error_code_t) -> Value { match v {
     0 => Value::from("none"),
     3 => Value::from("invalidArguments"),
-    80 => Value::from("addressNotFound"),
-    -1 => Value::from("internal"),
+    4 => Value::from("invalidPath"),
+    5 => Value::from("invalidAddress"),
+    6 => Value::from("notALink"),
+    7 => Value::from("notALayer"),
+    8 => Value::from("invalidNodeHierarchy"),
+    9 => Value::from("notSupported"),
+    16 => Value::from("notAuthenticated"),
+    17 => Value::from("notAuthorized"),
+    18 => Value::from("tokenNotFound"),
+    19 => Value::from("writeRequired"),
+    28 => Value::from("disconnected"),
+    29 => Value::from("notConnected"),
+    30 => Value::from("maintenance"),
     31 => Value::from("slowDown"),
+    32 => Value::from("serviceUnavailable"),
+    33 => Value::from("cancelled"),
+    40 => Value::from("nothingStaged"),
+    41 => Value::from("branchAdvanced"),
+    42 => Value::from("divergent"),
+    43 => Value::from("conflict"),
+    44 => Value::from("localModifications"),
+    45 => Value::from("lockNotOwned"),
+    46 => Value::from("identicalMetadata"),
+    47 => Value::from("deleteProtected"),
+    48 => Value::from("deleteCurrent"),
+    49 => Value::from("deleteDefault"),
+    51 => Value::from("mountsBusy"),
+    52 => Value::from("linkDivergent"),
+    53 => Value::from("linkPinsDiverge"),
+    54 => Value::from("repositoryRenameIncomplete"),
+    55 => Value::from("wouldBlock"),
+    56 => Value::from("alreadyLinked"),
+    57 => Value::from("branchAlreadyExists"),
+    58 => Value::from("repositoryAlreadyExists"),
+    59 => Value::from("alreadyExists"),
+    79 => Value::from("notFound"),
+    80 => Value::from("addressNotFound"),
+    81 => Value::from("payloadNotFound"),
+    82 => Value::from("fileNotFound"),
+    83 => Value::from("nodeNotFound"),
+    84 => Value::from("linkNotFound"),
+    85 => Value::from("linkPathNotFound"),
+    86 => Value::from("layerNotFound"),
+    87 => Value::from("branchNotFound"),
+    88 => Value::from("revisionNotFound"),
+    89 => Value::from("repositoryNotFound"),
+    90 => Value::from("sharedStoreNotFound"),
+    91 => Value::from("lockNotFound"),
+    92 => Value::from("pluginNotFound"),
+    110 => Value::from("missingIdentity"),
+    111 => Value::from("noRemote"),
+    112 => Value::from("pluginConfigError"),
+    113 => Value::from("pluginInitError"),
+    118 => Value::from("oversized"),
+    119 => Value::from("maxHistorySearchDepth"),
+    120 => Value::from("inefficientCompression"),
+    193 => Value::from("shutDown"),
+    -1 => Value::from("internal"),
+    other => Value::from(other) } }
+pub fn enum_lore_external_root_state_t(v: lore_external_root_state_t) -> Value { match v {
+    0 => Value::from("available"),
+    1 => Value::from("unavailable"),
+    2 => Value::from("interrupted"),
     other => Value::from(other) } }
 pub fn enum_lore_file_audit_outcome_t(v: lore_file_audit_outcome_t) -> Value { match v {
     0 => Value::from("attributed"),
@@ -5785,6 +6331,10 @@ pub fn enum_lore_repository_instance_clone_phase_t(v: lore_repository_instance_c
     2 => Value::from("copying"),
     3 => Value::from("registering"),
     other => Value::from(other) } }
+pub fn enum_lore_link_pin_resolution_t(v: lore_link_pin_resolution_t) -> Value { match v {
+    0 => Value::from("mine"),
+    1 => Value::from("theirs"),
+    other => Value::from(other) } }
 pub fn enum_lore_auth_mode_t(v: lore_auth_mode_t) -> Value { match v {
     0 => Value::from("auto"),
     1 => Value::from("grpc"),
@@ -5810,6 +6360,8 @@ pub fn enum_lore_key_type_t(v: lore_key_type_t) -> Value { match v {
     5 => Value::from("repositoryId"),
     6 => Value::from("instance"),
     7 => Value::from("resolve"),
+    8 => Value::from("scopeMetadata"),
+    9 => Value::from("scopeId"),
     other => Value::from(other) } }
 pub fn enum_lore_node_staged_action_t(v: lore_node_staged_action_t) -> Value { match v {
     0 => Value::from("none"),
@@ -5828,7 +6380,6 @@ pub fn enum_lore_compression_mode_t(v: lore_compression_mode_t) -> Value { match
     other => Value::from(other) } }
 pub fn enum_lore_event_id_t(v: lore_event_id_t) -> Value { match v {
     0 => Value::from("progress"),
-    1 => Value::from("error"),
     2 => Value::from("complete"),
     3 => Value::from("metadata"),
     4 => Value::from("log"),
@@ -6073,15 +6624,26 @@ pub fn enum_lore_event_id_t(v: lore_event_id_t) -> Value { match v {
     243 => Value::from("repositoryInstanceCloneBegin"),
     244 => Value::from("repositoryInstanceCloneProgress"),
     245 => Value::from("repositoryInstanceCloneComplete"),
+    246 => Value::from("revisionGraphBranch"),
+    247 => Value::from("revisionGraphInstance"),
+    248 => Value::from("revisionGraphRevision"),
+    249 => Value::from("revisionGraphLocationComplete"),
+    250 => Value::from("revisionGraphBranchMetadata"),
+    251 => Value::from("revisionGraphBranchSynced"),
+    252 => Value::from("branchMergeLinkPinConflict"),
+    253 => Value::from("branchMergeLinkPinResolved"),
+    254 => Value::from("storagePutStats"),
+    255 => Value::from("revisionGraphBranchPushed"),
+    256 => Value::from("scopeCreate"),
+    257 => Value::from("scopeInfo"),
+    258 => Value::from("scopeRename"),
+    259 => Value::from("scopeArchive"),
+    260 => Value::from("branchScope"),
     other => Value::from(other) } }
 pub fn json_lore_progress_event_data_t(v: &lore_progress_event_data_t) -> Value { { let mut m = Map::new();
   m.insert("unused".into(), Value::from(v._unused));
   Value::Object(m) } }
 pub fn json_lore_string_t(v: &lore_string_t) -> Value { string_json(v) }
-pub fn json_lore_error_event_data_t(v: &lore_error_event_data_t) -> Value { { let mut m = Map::new();
-  m.insert("errorType".into(), Value::from(v.error_type));
-  m.insert("errorInner".into(), json_lore_string_t(&v.error_inner));
-  Value::Object(m) } }
 pub fn json_lore_trace_location_t(v: &lore_trace_location_t) -> Value { { let mut m = Map::new();
   m.insert("file".into(), json_lore_string_t(&v.file));
   m.insert("line".into(), Value::from(v.line));
@@ -6147,6 +6709,7 @@ pub fn json_lore_auth_identity_event_data_t(v: &lore_auth_identity_event_data_t)
   m.insert("authorizedDomains".into(), json_lore_string_t(&v.authorized_domains));
   m.insert("expires".into(), Value::from(v.expires));
   m.insert("token".into(), json_lore_string_t(&v.token));
+  m.insert("claims".into(), json_lore_string_t(&v.claims));
   Value::Object(m) } }
 pub fn json_lore_branch_create_event_data_t(v: &lore_branch_create_event_data_t) -> Value { { let mut m = Map::new();
   m.insert("name".into(), json_lore_string_t(&v.name));
@@ -6926,6 +7489,7 @@ pub fn json_lore_repository_status_revision_event_data_t(v: &lore_repository_sta
   m.insert("remoteAvailable".into(), Value::from(v.remote_available));
   m.insert("remoteAuthorized".into(), Value::from(v.remote_authorized));
   m.insert("remoteBranchExist".into(), Value::from(v.remote_branch_exist));
+  m.insert("remoteUnauthenticated".into(), Value::from(v.remote_unauthenticated));
   Value::Object(m) } }
 pub fn json_lore_repository_status_file_event_data_t(v: &lore_repository_status_file_event_data_t) -> Value { { let mut m = Map::new();
   m.insert("path".into(), json_lore_string_t(&v.path));
@@ -7086,6 +7650,7 @@ pub fn json_lore_revision_sync_target_event_data_t(v: &lore_revision_sync_target
   m.insert("local".into(), Value::from(v.local));
   m.insert("remoteAvailable".into(), Value::from(v.remote_available));
   m.insert("remoteAuthorized".into(), Value::from(v.remote_authorized));
+  m.insert("remoteUnauthenticated".into(), Value::from(v.remote_unauthenticated));
   Value::Object(m) } }
 pub fn json_lore_revision_sync_file_event_data_t(v: &lore_revision_sync_file_event_data_t) -> Value { { let mut m = Map::new();
   m.insert("path".into(), json_lore_string_t(&v.path));
@@ -7404,6 +7969,9 @@ pub fn json_lore_fragment_stats_data_t(v: &lore_fragment_stats_data_t) -> Value 
   m.insert("remoteAlreadyDurable".into(), Value::from(v.remote_already_durable));
   m.insert("localOnlyWrites".into(), Value::from(v.local_only_writes));
   m.insert("remoteUploadFailed".into(), Value::from(v.remote_upload_failed));
+  m.insert("remoteQueries".into(), Value::from(v.remote_queries));
+  m.insert("remoteQueryHits".into(), Value::from(v.remote_query_hits));
+  m.insert("remoteQueryUnsentBytes".into(), Value::from(v.remote_query_unsent_bytes));
   Value::Object(m) } }
 pub fn json_lore_revision_commit_stats_event_data_t(v: &lore_revision_commit_stats_event_data_t) -> Value { { let mut m = Map::new();
   m.insert("files".into(), json_lore_commit_file_stats_data_t(&v.files));
@@ -7420,6 +7988,13 @@ pub fn json_lore_service_status_event_data_t(v: &lore_service_status_event_data_
   m.insert("uptimeMs".into(), Value::from(v.uptime_ms));
   m.insert("connectionCount".into(), Value::from(v.connection_count));
   m.insert("swfsMountCount".into(), Value::from(v.swfs_mount_count));
+  m.insert("externalRoot".into(), json_lore_string_t(&v.external_root));
+  m.insert("externalRootState".into(), enum_lore_external_root_state_t(v.external_root_state));
+  m.insert("externalLeftovers".into(), Value::from(v.external_leftovers));
+  m.insert("embedded".into(), Value::from(v.embedded));
+  m.insert("mountedGlobalDataDirectories".into(), json_lore_string_array_t(&v.mounted_global_data_directories));
+  m.insert("mountedPaths".into(), json_lore_string_array_t(&v.mounted_paths));
+  m.insert("processId".into(), Value::from(v.process_id));
   Value::Object(m) } }
 pub fn json_lore_service_message_event_data_t(v: &lore_service_message_event_data_t) -> Value { { let mut m = Map::new();
   m.insert("level".into(), enum_lore_log_level_t(v.level));
@@ -7490,6 +8065,99 @@ pub fn json_lore_repository_instance_clone_complete_event_data_t(v: &lore_reposi
   m.insert("clonedEntryCount".into(), Value::from(v.cloned_entry_count));
   m.insert("copiedFileCount".into(), Value::from(v.copied_file_count));
   Value::Object(m) } }
+pub fn json_lore_revision_graph_branch_event_data_t(v: &lore_revision_graph_branch_event_data_t) -> Value { { let mut m = Map::new();
+  m.insert("id".into(), Value::from(v.id));
+  m.insert("location".into(), enum_lore_branch_location_t(v.location));
+  m.insert("branch".into(), json_lore_context_t(&v.branch));
+  m.insert("name".into(), json_lore_string_t(&v.name));
+  m.insert("category".into(), json_lore_string_t(&v.category));
+  m.insert("latest".into(), json_lore_hash_t(&v.latest));
+  m.insert("stack".into(), json_lore_branch_point_array_t(&v.stack));
+  m.insert("creator".into(), json_lore_string_t(&v.creator));
+  m.insert("created".into(), Value::from(v.created));
+  m.insert("protect".into(), Value::from(v.protect));
+  m.insert("archived".into(), Value::from(v.archived));
+  m.insert("divergent".into(), Value::from(v.divergent));
+  Value::Object(m) } }
+pub fn json_lore_revision_graph_instance_event_data_t(v: &lore_revision_graph_instance_event_data_t) -> Value { { let mut m = Map::new();
+  m.insert("id".into(), Value::from(v.id));
+  m.insert("location".into(), enum_lore_branch_location_t(v.location));
+  m.insert("instanceId".into(), json_lore_instance_id_t(&v.instance_id));
+  m.insert("path".into(), json_lore_string_t(&v.path));
+  m.insert("branch".into(), json_lore_context_t(&v.branch));
+  m.insert("revision".into(), json_lore_hash_t(&v.revision));
+  m.insert("stale".into(), Value::from(v.stale));
+  Value::Object(m) } }
+pub fn json_lore_revision_graph_revision_event_data_t(v: &lore_revision_graph_revision_event_data_t) -> Value { { let mut m = Map::new();
+  m.insert("id".into(), Value::from(v.id));
+  m.insert("location".into(), enum_lore_branch_location_t(v.location));
+  m.insert("revisionHash".into(), json_lore_hash_t(&v.revision_hash));
+  m.insert("revisionNumber".into(), Value::from(v.revision_number));
+  m.insert("branch".into(), json_lore_context_t(&v.branch));
+  Value::Object(m) } }
+pub fn json_lore_revision_graph_location_complete_event_data_t(v: &lore_revision_graph_location_complete_event_data_t) -> Value { { let mut m = Map::new();
+  m.insert("id".into(), Value::from(v.id));
+  m.insert("location".into(), enum_lore_branch_location_t(v.location));
+  m.insert("records".into(), Value::from(v.records));
+  m.insert("error".into(), json_lore_error_detail_t(&v.error));
+  Value::Object(m) } }
+pub fn json_lore_revision_graph_branch_metadata_event_data_t(v: &lore_revision_graph_branch_metadata_event_data_t) -> Value { { let mut m = Map::new();
+  m.insert("id".into(), Value::from(v.id));
+  m.insert("location".into(), enum_lore_branch_location_t(v.location));
+  m.insert("branch".into(), json_lore_context_t(&v.branch));
+  m.insert("key".into(), json_lore_string_t(&v.key));
+  m.insert("value".into(), json_lore_metadata_t(&v.value));
+  Value::Object(m) } }
+pub fn json_lore_revision_graph_branch_synced_event_data_t(v: &lore_revision_graph_branch_synced_event_data_t) -> Value { { let mut m = Map::new();
+  m.insert("id".into(), Value::from(v.id));
+  m.insert("branch".into(), json_lore_context_t(&v.branch));
+  m.insert("previousLocalLatest".into(), json_lore_hash_t(&v.previous_local_latest));
+  m.insert("localLatest".into(), json_lore_hash_t(&v.local_latest));
+  Value::Object(m) } }
+pub fn json_lore_link_pin_side_data_t(v: &lore_link_pin_side_data_t) -> Value { { let mut m = Map::new();
+  m.insert("branch".into(), json_lore_context_t(&v.branch));
+  m.insert("revision".into(), json_lore_hash_t(&v.revision));
+  m.insert("flags".into(), Value::from(v.flags));
+  m.insert("sourcePath".into(), json_lore_string_t(&v.source_path));
+  m.insert("message".into(), json_lore_string_t(&v.message));
+  Value::Object(m) } }
+pub fn json_lore_branch_merge_link_pin_conflict_event_data_t(v: &lore_branch_merge_link_pin_conflict_event_data_t) -> Value { { let mut m = Map::new();
+  m.insert("linkPath".into(), json_lore_string_t(&v.link_path));
+  m.insert("repository".into(), json_lore_partition_t(&v.repository));
+  m.insert("mine".into(), json_lore_link_pin_side_data_t(&v.mine));
+  m.insert("theirs".into(), json_lore_link_pin_side_data_t(&v.theirs));
+  Value::Object(m) } }
+pub fn json_lore_branch_merge_link_pin_resolved_event_data_t(v: &lore_branch_merge_link_pin_resolved_event_data_t) -> Value { { let mut m = Map::new();
+  m.insert("linkPath".into(), json_lore_string_t(&v.link_path));
+  m.insert("resolution".into(), enum_lore_link_pin_resolution_t(v.resolution));
+  Value::Object(m) } }
+pub fn json_lore_storage_put_stats_event_data_t(v: &lore_storage_put_stats_event_data_t) -> Value { { let mut m = Map::new();
+  m.insert("items".into(), Value::from(v.items));
+  m.insert("itemsFailed".into(), Value::from(v.items_failed));
+  m.insert("fragments".into(), json_lore_fragment_stats_data_t(&v.fragments));
+  Value::Object(m) } }
+pub fn json_lore_revision_graph_branch_pushed_event_data_t(v: &lore_revision_graph_branch_pushed_event_data_t) -> Value { { let mut m = Map::new();
+  m.insert("id".into(), Value::from(v.id));
+  m.insert("branch".into(), json_lore_context_t(&v.branch));
+  m.insert("revisionHash".into(), json_lore_hash_t(&v.revision_hash));
+  m.insert("revisionNumber".into(), Value::from(v.revision_number));
+  m.insert("fastForwardMerged".into(), Value::from(v.fast_forward_merged));
+  m.insert("remoteLatest".into(), json_lore_hash_t(&v.remote_latest));
+  m.insert("localLatest".into(), json_lore_hash_t(&v.local_latest));
+  Value::Object(m) } }
+pub fn json_lore_scope_event_data_t(v: &lore_scope_event_data_t) -> Value { { let mut m = Map::new();
+  m.insert("id".into(), json_lore_context_t(&v.id));
+  m.insert("name".into(), json_lore_string_t(&v.name));
+  m.insert("creator".into(), json_lore_string_t(&v.creator));
+  m.insert("created".into(), Value::from(v.created));
+  m.insert("archived".into(), Value::from(v.archived));
+  Value::Object(m) } }
+pub fn json_lore_branch_scope_event_data_t(v: &lore_branch_scope_event_data_t) -> Value { { let mut m = Map::new();
+  m.insert("branch".into(), json_lore_context_t(&v.branch));
+  m.insert("scope".into(), json_lore_context_t(&v.scope));
+  m.insert("name".into(), json_lore_string_t(&v.name));
+  m.insert("inherited".into(), Value::from(v.inherited));
+  Value::Object(m) } }
 pub fn json_lore_global_args_t(v: &lore_global_args_t) -> Value { { let mut m = Map::new();
   m.insert("repositoryPath".into(), json_lore_string_t(&v.repository_path));
   m.insert("workingDirectory".into(), json_lore_string_t(&v.working_directory));
@@ -7505,6 +8173,7 @@ pub fn json_lore_global_args_t(v: &lore_global_args_t) -> Value { { let mut m = 
   m.insert("searchNearest".into(), Value::from(v.search_nearest));
   m.insert("noGc".into(), Value::from(v.no_gc));
   m.insert("inMemory".into(), Value::from(v.in_memory));
+  m.insert("noBackgroundFlush".into(), Value::from(v.no_background_flush));
   m.insert("fileCountLimit".into(), Value::from(v.file_count_limit));
   m.insert("fileSizeLimit".into(), Value::from(v.file_size_limit));
   m.insert("compressTaskLimit".into(), Value::from(v.compress_task_limit));
@@ -7519,6 +8188,7 @@ pub fn json_lore_global_args_t(v: &lore_global_args_t) -> Value { { let mut m = 
   m.insert("authMode".into(), enum_lore_auth_mode_t(v.auth_mode));
   m.insert("trustRemote".into(), Value::from(v.trust_remote));
   m.insert("fastFlush".into(), Value::from(v.fast_flush));
+  m.insert("noBlock".into(), Value::from(v.no_block));
   Value::Object(m) } }
 pub fn json_lore_auth_user_info_args_t(v: &lore_auth_user_info_args_t) -> Value { { let mut m = Map::new();
   m.insert("userIds".into(), json_lore_string_array_t(&v.user_ids));
@@ -7550,6 +8220,7 @@ pub fn json_lore_auth_local_user_info_args_t(v: &lore_auth_local_user_info_args_
   m.insert("userIds".into(), json_lore_string_array_t(&v.user_ids));
   m.insert("withIdentityToken".into(), Value::from(v.with_identity_token));
   m.insert("withAccessToken".into(), Value::from(v.with_access_token));
+  m.insert("withClaims".into(), Value::from(v.with_claims));
   Value::Object(m) } }
 pub fn json_lore_auth_login_interactive_args_t(v: &lore_auth_login_interactive_args_t) -> Value { { let mut m = Map::new();
   m.insert("remoteUrl".into(), json_lore_string_t(&v.remote_url));
@@ -7560,6 +8231,7 @@ pub fn json_lore_branch_create_args_t(v: &lore_branch_create_args_t) -> Value { 
   m.insert("branch".into(), json_lore_string_t(&v.branch));
   m.insert("category".into(), json_lore_string_t(&v.category));
   m.insert("id".into(), json_lore_string_t(&v.id));
+  m.insert("scope".into(), json_lore_string_t(&v.scope));
   Value::Object(m) } }
 pub fn json_lore_branch_info_args_t(v: &lore_branch_info_args_t) -> Value { { let mut m = Map::new();
   m.insert("branch".into(), json_lore_string_t(&v.branch));
@@ -7590,6 +8262,9 @@ pub fn json_lore_branch_list_args_t(v: &lore_branch_list_args_t) -> Value { { le
 pub fn json_lore_branch_merge_abort_args_t(v: &lore_branch_merge_abort_args_t) -> Value { { let mut m = Map::new();
   m.insert("link".into(), json_lore_string_t(&v.link));
   m.insert("ignoreLinks".into(), Value::from(v.ignore_links));
+  Value::Object(m) } }
+pub fn json_lore_branch_merge_conflicts_list_args_t(v: &lore_branch_merge_conflicts_list_args_t) -> Value { { let mut m = Map::new();
+  m.insert("unused".into(), Value::from(v._unused));
   Value::Object(m) } }
 pub fn json_lore_branch_merge_unresolve_args_t(v: &lore_branch_merge_unresolve_args_t) -> Value { { let mut m = Map::new();
   m.insert("paths".into(), json_lore_string_array_t(&v.paths));
@@ -7734,6 +8409,7 @@ pub fn json_lore_file_stage_move_args_t(v: &lore_file_stage_move_args_t) -> Valu
   Value::Object(m) } }
 pub fn json_lore_file_dirty_args_t(v: &lore_file_dirty_args_t) -> Value { { let mut m = Map::new();
   m.insert("paths".into(), json_lore_string_array_t(&v.paths));
+  m.insert("checkDirty".into(), Value::from(v.check_dirty));
   Value::Object(m) } }
 pub fn json_lore_file_dirty_move_args_t(v: &lore_file_dirty_move_args_t) -> Value { { let mut m = Map::new();
   m.insert("fromPath".into(), json_lore_string_t(&v.from_path));
@@ -7802,6 +8478,20 @@ pub fn json_lore_lock_file_release_args_t(v: &lore_lock_file_release_args_t) -> 
   m.insert("owner".into(), json_lore_string_t(&v.owner));
   m.insert("ownerId".into(), json_lore_string_t(&v.owner_id));
   Value::Object(m) } }
+pub fn json_lore_scope_create_args_t(v: &lore_scope_create_args_t) -> Value { { let mut m = Map::new();
+  m.insert("name".into(), json_lore_string_t(&v.name));
+  m.insert("id".into(), json_lore_string_t(&v.id));
+  Value::Object(m) } }
+pub fn json_lore_scope_info_args_t(v: &lore_scope_info_args_t) -> Value { { let mut m = Map::new();
+  m.insert("scope".into(), json_lore_string_t(&v.scope));
+  Value::Object(m) } }
+pub fn json_lore_scope_rename_args_t(v: &lore_scope_rename_args_t) -> Value { { let mut m = Map::new();
+  m.insert("id".into(), json_lore_string_t(&v.id));
+  m.insert("name".into(), json_lore_string_t(&v.name));
+  Value::Object(m) } }
+pub fn json_lore_scope_archive_args_t(v: &lore_scope_archive_args_t) -> Value { { let mut m = Map::new();
+  m.insert("id".into(), json_lore_string_t(&v.id));
+  Value::Object(m) } }
 pub fn json_lore_link_add_args_t(v: &lore_link_add_args_t) -> Value { { let mut m = Map::new();
   m.insert("link".into(), json_lore_string_t(&v.link));
   m.insert("linkPath".into(), json_lore_string_t(&v.link_path));
@@ -7842,6 +8532,8 @@ pub fn json_lore_repository_clone_args_t(v: &lore_repository_clone_args_t) -> Va
   m.insert("dependencyTags".into(), json_lore_string_array_t(&v.dependency_tags));
   m.insert("dependencyRecursive".into(), Value::from(v.dependency_recursive));
   m.insert("dependencyDepthLimit".into(), Value::from(v.dependency_depth_limit));
+  m.insert("maxCapacity".into(), Value::from(v.max_capacity));
+  m.insert("maxSize".into(), Value::from(v.max_size));
   Value::Object(m) } }
 pub fn json_lore_repository_info_args_t(v: &lore_repository_info_args_t) -> Value { { let mut m = Map::new();
   m.insert("repositoryUrl".into(), json_lore_string_t(&v.repository_url));
@@ -7861,6 +8553,10 @@ pub fn json_lore_repository_create_args_t(v: &lore_repository_create_args_t) -> 
   Value::Object(m) } }
 pub fn json_lore_repository_delete_args_t(v: &lore_repository_delete_args_t) -> Value { { let mut m = Map::new();
   m.insert("repositoryUrl".into(), json_lore_string_t(&v.repository_url));
+  Value::Object(m) } }
+pub fn json_lore_repository_rename_args_t(v: &lore_repository_rename_args_t) -> Value { { let mut m = Map::new();
+  m.insert("repositoryUrl".into(), json_lore_string_t(&v.repository_url));
+  m.insert("name".into(), json_lore_string_t(&v.name));
   Value::Object(m) } }
 pub fn json_lore_repository_flush_args_t(v: &lore_repository_flush_args_t) -> Value { { let mut m = Map::new();
   m.insert("unused".into(), Value::from(v._unused));
@@ -8005,6 +8701,8 @@ pub fn json_lore_shared_store_create_args_t(v: &lore_shared_store_create_args_t)
   m.insert("remoteUrl".into(), json_lore_string_t(&v.remote_url));
   m.insert("path".into(), json_lore_string_t(&v.path));
   m.insert("makeDefault".into(), Value::from(v.make_default));
+  m.insert("maxSize".into(), Value::from(v.max_size));
+  m.insert("maxCapacity".into(), Value::from(v.max_capacity));
   Value::Object(m) } }
 pub fn json_lore_shared_store_info_args_t(v: &lore_shared_store_info_args_t) -> Value { { let mut m = Map::new();
   m.insert("unused".into(), Value::from(v._unused));
@@ -8037,6 +8735,7 @@ pub fn json_lore_storage_put_item_t(v: &lore_storage_put_item_t) -> Value { { le
   m.insert("data".into(), json_lore_bytes_t(&v.data));
   m.insert("remoteWrite".into(), Value::from(v.remote_write));
   m.insert("localCache".into(), Value::from(v.local_cache));
+  m.insert("remoteQuery".into(), Value::from(v.remote_query));
   m.insert("fixedSizeChunk".into(), Value::from(v.fixed_size_chunk));
   Value::Object(m) } }
 pub fn json_lore_storage_put_item_array_t(v: &lore_storage_put_item_array_t) -> Value { array_json(v.ptr, v.count, |item| json_lore_storage_put_item_t(&*item)) }
@@ -8085,6 +8784,7 @@ pub fn json_lore_storage_put_resolved_item_t(v: &lore_storage_put_resolved_item_
   m.insert("data".into(), json_lore_bytes_t(&v.data));
   m.insert("remoteWrite".into(), Value::from(v.remote_write));
   m.insert("localCache".into(), Value::from(v.local_cache));
+  m.insert("remoteQuery".into(), Value::from(v.remote_query));
   m.insert("fixedSizeChunk".into(), Value::from(v.fixed_size_chunk));
   Value::Object(m) } }
 pub fn json_lore_storage_put_resolved_item_array_t(v: &lore_storage_put_resolved_item_array_t) -> Value { array_json(v.ptr, v.count, |item| json_lore_storage_put_resolved_item_t(&*item)) }
@@ -8094,6 +8794,7 @@ pub fn json_lore_storage_put_resolved_args_t(v: &lore_storage_put_resolved_args_
   Value::Object(m) } }
 pub fn json_lore_storage_close_args_t(v: &lore_storage_close_args_t) -> Value { { let mut m = Map::new();
   m.insert("handle".into(), json_lore_store_t(&v.handle));
+  m.insert("skipFlush".into(), Value::from(v.skip_flush));
   Value::Object(m) } }
 pub fn json_lore_storage_flush_args_t(v: &lore_storage_flush_args_t) -> Value { { let mut m = Map::new();
   m.insert("handle".into(), json_lore_store_t(&v.handle));
@@ -8183,6 +8884,8 @@ pub fn json_lore_storage_put_file_item_t(v: &lore_storage_put_file_item_t) -> Va
   m.insert("path".into(), json_lore_string_t(&v.path));
   m.insert("remoteWrite".into(), Value::from(v.remote_write));
   m.insert("localCache".into(), Value::from(v.local_cache));
+  m.insert("remoteQuery".into(), Value::from(v.remote_query));
+  m.insert("skipHoles".into(), Value::from(v.skip_holes));
   m.insert("fixedSizeChunk".into(), Value::from(v.fixed_size_chunk));
   Value::Object(m) } }
 pub fn json_lore_storage_put_file_item_array_t(v: &lore_storage_put_file_item_array_t) -> Value { array_json(v.ptr, v.count, |item| json_lore_storage_put_file_item_t(&*item)) }
@@ -8212,6 +8915,8 @@ pub fn json_lore_storage_put_file_resolved_item_t(v: &lore_storage_put_file_reso
   m.insert("path".into(), json_lore_string_t(&v.path));
   m.insert("remoteWrite".into(), Value::from(v.remote_write));
   m.insert("localCache".into(), Value::from(v.local_cache));
+  m.insert("remoteQuery".into(), Value::from(v.remote_query));
+  m.insert("skipHoles".into(), Value::from(v.skip_holes));
   m.insert("fixedSizeChunk".into(), Value::from(v.fixed_size_chunk));
   Value::Object(m) } }
 pub fn json_lore_storage_put_file_resolved_item_array_t(v: &lore_storage_put_file_resolved_item_array_t) -> Value { array_json(v.ptr, v.count, |item| json_lore_storage_put_file_resolved_item_t(&*item)) }
@@ -8255,6 +8960,11 @@ pub fn json_lore_service_status_args_t(v: &lore_service_status_args_t) -> Value 
   Value::Object(m) } }
 pub fn json_lore_service_set_executable_args_t(v: &lore_service_set_executable_args_t) -> Value { { let mut m = Map::new();
   m.insert("executable".into(), json_lore_string_t(&v.executable));
+  Value::Object(m) } }
+pub fn json_lore_service_set_external_directory_args_t(v: &lore_service_set_external_directory_args_t) -> Value { { let mut m = Map::new();
+  m.insert("path".into(), json_lore_string_t(&v.path));
+  m.insert("adopt".into(), Value::from(v.adopt));
+  m.insert("abandon".into(), Value::from(v.abandon));
   Value::Object(m) } }
 pub fn json_lore_service_set_use_automatically_args_t(v: &lore_service_set_use_automatically_args_t) -> Value { { let mut m = Map::new();
   m.insert("enabled".into(), Value::from(v.enabled));
@@ -8319,6 +9029,7 @@ pub fn json_lore_revision_tree_t(v: &lore_revision_tree_t) -> Value { { let mut 
 pub fn json_lore_revision_tree_close_args_t(v: &lore_revision_tree_close_args_t) -> Value { { let mut m = Map::new();
   m.insert("id".into(), Value::from(v.id));
   m.insert("handle".into(), json_lore_revision_tree_t(&v.handle));
+  m.insert("skipFlush".into(), Value::from(v.skip_flush));
   Value::Object(m) } }
 pub fn json_lore_revision_tree_resolve_path_args_t(v: &lore_revision_tree_resolve_path_args_t) -> Value { { let mut m = Map::new();
   m.insert("id".into(), Value::from(v.id));
@@ -8429,11 +9140,94 @@ pub fn json_lore_revision_tree_metadata_clear_args_t(v: &lore_revision_tree_meta
   Value::Object(m) } }
 pub fn json_lore_revision_tree_commit_options_t(v: &lore_revision_tree_commit_options_t) -> Value { { let mut m = Map::new();
   m.insert("remoteWrite".into(), Value::from(v.remote_write));
+  m.insert("parentOther".into(), json_lore_hash_t(&v.parent_other));
   Value::Object(m) } }
 pub fn json_lore_revision_tree_commit_args_t(v: &lore_revision_tree_commit_args_t) -> Value { { let mut m = Map::new();
   m.insert("id".into(), Value::from(v.id));
   m.insert("handle".into(), json_lore_revision_tree_t(&v.handle));
   m.insert("options".into(), json_lore_revision_tree_commit_options_t(&v.options));
+  Value::Object(m) } }
+pub fn json_lore_revision_identifier_t(v: &lore_revision_identifier_t) -> Value { { let mut m = Map::new();
+  m.insert("hash".into(), json_lore_hash_t(&v.hash));
+  m.insert("branch".into(), json_lore_context_t(&v.branch));
+  m.insert("revisionNumber".into(), Value::from(v.revision_number));
+  Value::Object(m) } }
+pub fn json_lore_revision_graph_revision_resolve_args_t(v: &lore_revision_graph_revision_resolve_args_t) -> Value { { let mut m = Map::new();
+  m.insert("id".into(), Value::from(v.id));
+  m.insert("store".into(), json_lore_store_t(&v.store));
+  m.insert("repository".into(), json_lore_partition_t(&v.repository));
+  m.insert("revision".into(), json_lore_revision_identifier_t(&v.revision));
+  Value::Object(m) } }
+pub fn json_lore_revision_graph_branch_resolve_args_t(v: &lore_revision_graph_branch_resolve_args_t) -> Value { { let mut m = Map::new();
+  m.insert("id".into(), Value::from(v.id));
+  m.insert("store".into(), json_lore_store_t(&v.store));
+  m.insert("repository".into(), json_lore_partition_t(&v.repository));
+  m.insert("name".into(), json_lore_string_t(&v.name));
+  Value::Object(m) } }
+pub fn json_lore_revision_graph_branch_list_args_t(v: &lore_revision_graph_branch_list_args_t) -> Value { { let mut m = Map::new();
+  m.insert("id".into(), Value::from(v.id));
+  m.insert("store".into(), json_lore_store_t(&v.store));
+  m.insert("repository".into(), json_lore_partition_t(&v.repository));
+  m.insert("includeArchived".into(), Value::from(v.include_archived));
+  m.insert("creator".into(), json_lore_string_t(&v.creator));
+  Value::Object(m) } }
+pub fn json_lore_revision_graph_branch_metadata_get_args_t(v: &lore_revision_graph_branch_metadata_get_args_t) -> Value { { let mut m = Map::new();
+  m.insert("id".into(), Value::from(v.id));
+  m.insert("store".into(), json_lore_store_t(&v.store));
+  m.insert("repository".into(), json_lore_partition_t(&v.repository));
+  m.insert("branch".into(), json_lore_context_t(&v.branch));
+  m.insert("key".into(), json_lore_string_t(&v.key));
+  Value::Object(m) } }
+pub fn json_lore_revision_graph_branch_metadata_entry_t(v: &lore_revision_graph_branch_metadata_entry_t) -> Value { { let mut m = Map::new();
+  m.insert("key".into(), json_lore_string_t(&v.key));
+  m.insert("value".into(), json_lore_metadata_t(&v.value));
+  Value::Object(m) } }
+pub fn json_lore_revision_graph_branch_metadata_entry_array_t(v: &lore_revision_graph_branch_metadata_entry_array_t) -> Value { array_json(v.ptr, v.count, |item| json_lore_revision_graph_branch_metadata_entry_t(&*item)) }
+pub fn json_lore_revision_graph_branch_metadata_set_args_t(v: &lore_revision_graph_branch_metadata_set_args_t) -> Value { { let mut m = Map::new();
+  m.insert("id".into(), Value::from(v.id));
+  m.insert("store".into(), json_lore_store_t(&v.store));
+  m.insert("repository".into(), json_lore_partition_t(&v.repository));
+  m.insert("branch".into(), json_lore_context_t(&v.branch));
+  m.insert("entries".into(), json_lore_revision_graph_branch_metadata_entry_array_t(&v.entries));
+  m.insert("remove".into(), json_lore_string_array_t(&v.remove));
+  Value::Object(m) } }
+pub fn json_lore_revision_graph_branch_create_args_t(v: &lore_revision_graph_branch_create_args_t) -> Value { { let mut m = Map::new();
+  m.insert("id".into(), Value::from(v.id));
+  m.insert("store".into(), json_lore_store_t(&v.store));
+  m.insert("repository".into(), json_lore_partition_t(&v.repository));
+  m.insert("name".into(), json_lore_string_t(&v.name));
+  m.insert("category".into(), json_lore_string_t(&v.category));
+  m.insert("from".into(), json_lore_revision_identifier_t(&v.from));
+  m.insert("scope".into(), json_lore_context_t(&v.scope));
+  Value::Object(m) } }
+pub fn json_lore_revision_graph_branch_archive_args_t(v: &lore_revision_graph_branch_archive_args_t) -> Value { { let mut m = Map::new();
+  m.insert("id".into(), Value::from(v.id));
+  m.insert("store".into(), json_lore_store_t(&v.store));
+  m.insert("repository".into(), json_lore_partition_t(&v.repository));
+  m.insert("branch".into(), json_lore_context_t(&v.branch));
+  Value::Object(m) } }
+pub fn json_lore_revision_graph_branch_sync_options_t(v: &lore_revision_graph_branch_sync_options_t) -> Value { { let mut m = Map::new();
+  m.insert("force".into(), Value::from(v.force));
+  m.insert("expectedLocalLatest".into(), json_lore_hash_t(&v.expected_local_latest));
+  Value::Object(m) } }
+pub fn json_lore_revision_graph_branch_sync_args_t(v: &lore_revision_graph_branch_sync_args_t) -> Value { { let mut m = Map::new();
+  m.insert("id".into(), Value::from(v.id));
+  m.insert("store".into(), json_lore_store_t(&v.store));
+  m.insert("repository".into(), json_lore_partition_t(&v.repository));
+  m.insert("branch".into(), json_lore_context_t(&v.branch));
+  m.insert("target".into(), json_lore_revision_identifier_t(&v.target));
+  m.insert("options".into(), json_lore_revision_graph_branch_sync_options_t(&v.options));
+  Value::Object(m) } }
+pub fn json_lore_revision_graph_branch_push_options_t(v: &lore_revision_graph_branch_push_options_t) -> Value { { let mut m = Map::new();
+  m.insert("force".into(), Value::from(v.force));
+  m.insert("fastForwardMerge".into(), Value::from(v.fast_forward_merge));
+  Value::Object(m) } }
+pub fn json_lore_revision_graph_branch_push_args_t(v: &lore_revision_graph_branch_push_args_t) -> Value { { let mut m = Map::new();
+  m.insert("id".into(), Value::from(v.id));
+  m.insert("store".into(), json_lore_store_t(&v.store));
+  m.insert("repository".into(), json_lore_partition_t(&v.repository));
+  m.insert("branch".into(), json_lore_context_t(&v.branch));
+  m.insert("options".into(), json_lore_revision_graph_branch_push_options_t(&v.options));
   Value::Object(m) } }
 pub fn json_lore_metadata_t(v: &lore_metadata_t) -> Value { unsafe { match v.tag {
     1 => { let mut m = Map::new(); m.insert("tagName".into(), Value::from("address")); m.insert("data".into(), json_lore_address_t(&v.u.address)); Value::Object(m) }
@@ -8448,7 +9242,6 @@ pub fn json_lore_metadata_t(v: &lore_metadata_t) -> Value { unsafe { match v.tag
 pub fn event_json(e: &lore_event_t) -> Value { unsafe {
     let (tag, data) = match e.tag {
         0 => ("progress", json_lore_progress_event_data_t(&e.u.progress)),
-        1 => ("error", json_lore_error_event_data_t(&e.u.error)),
         2 => ("complete", json_lore_complete_event_data_t(&e.u.complete)),
         3 => ("metadata", json_lore_metadata_event_data_t(&e.u.metadata)),
         4 => ("log", json_lore_log_event_data_t(&e.u.log)),
@@ -8693,6 +9486,21 @@ pub fn event_json(e: &lore_event_t) -> Value { unsafe {
         243 => ("repositoryInstanceCloneBegin", json_lore_repository_instance_clone_begin_event_data_t(&e.u.repository_instance_clone_begin)),
         244 => ("repositoryInstanceCloneProgress", json_lore_repository_instance_clone_progress_event_data_t(&e.u.repository_instance_clone_progress)),
         245 => ("repositoryInstanceCloneComplete", json_lore_repository_instance_clone_complete_event_data_t(&e.u.repository_instance_clone_complete)),
+        246 => ("revisionGraphBranch", json_lore_revision_graph_branch_event_data_t(&e.u.revision_graph_branch)),
+        247 => ("revisionGraphInstance", json_lore_revision_graph_instance_event_data_t(&e.u.revision_graph_instance)),
+        248 => ("revisionGraphRevision", json_lore_revision_graph_revision_event_data_t(&e.u.revision_graph_revision)),
+        249 => ("revisionGraphLocationComplete", json_lore_revision_graph_location_complete_event_data_t(&e.u.revision_graph_location_complete)),
+        250 => ("revisionGraphBranchMetadata", json_lore_revision_graph_branch_metadata_event_data_t(&e.u.revision_graph_branch_metadata)),
+        251 => ("revisionGraphBranchSynced", json_lore_revision_graph_branch_synced_event_data_t(&e.u.revision_graph_branch_synced)),
+        252 => ("branchMergeLinkPinConflict", json_lore_branch_merge_link_pin_conflict_event_data_t(&e.u.branch_merge_link_pin_conflict)),
+        253 => ("branchMergeLinkPinResolved", json_lore_branch_merge_link_pin_resolved_event_data_t(&e.u.branch_merge_link_pin_resolved)),
+        254 => ("storagePutStats", json_lore_storage_put_stats_event_data_t(&e.u.storage_put_stats)),
+        255 => ("revisionGraphBranchPushed", json_lore_revision_graph_branch_pushed_event_data_t(&e.u.revision_graph_branch_pushed)),
+        256 => ("scopeCreate", json_lore_scope_event_data_t(&e.u.scope_create)),
+        257 => ("scopeInfo", json_lore_scope_event_data_t(&e.u.scope_info)),
+        258 => ("scopeRename", json_lore_scope_event_data_t(&e.u.scope_rename)),
+        259 => ("scopeArchive", json_lore_scope_event_data_t(&e.u.scope_archive)),
+        260 => ("branchScope", json_lore_branch_scope_event_data_t(&e.u.branch_scope)),
         _ => ("unknown", Value::Null),
     };
     let mut m = Map::new(); m.insert("tagName".into(), Value::from(tag)); m.insert("data".into(), data); Value::Object(m)
@@ -8700,7 +9508,6 @@ pub fn event_json(e: &lore_event_t) -> Value { unsafe {
 /// The event tag's name, camelCase (as `tagName`).
 pub fn event_tag_name(tag: u32) -> &'static str { match tag {
     0 => "progress",
-    1 => "error",
     2 => "complete",
     3 => "metadata",
     4 => "log",
@@ -8945,4 +9752,19 @@ pub fn event_tag_name(tag: u32) -> &'static str { match tag {
     243 => "repositoryInstanceCloneBegin",
     244 => "repositoryInstanceCloneProgress",
     245 => "repositoryInstanceCloneComplete",
+    246 => "revisionGraphBranch",
+    247 => "revisionGraphInstance",
+    248 => "revisionGraphRevision",
+    249 => "revisionGraphLocationComplete",
+    250 => "revisionGraphBranchMetadata",
+    251 => "revisionGraphBranchSynced",
+    252 => "branchMergeLinkPinConflict",
+    253 => "branchMergeLinkPinResolved",
+    254 => "storagePutStats",
+    255 => "revisionGraphBranchPushed",
+    256 => "scopeCreate",
+    257 => "scopeInfo",
+    258 => "scopeRename",
+    259 => "scopeArchive",
+    260 => "branchScope",
     _ => "unknown" } }

@@ -1,4 +1,9 @@
 export const dictionary = {
+  "서버의 브랜치가 그사이 앞서 나갔습니다. 동기화해서 새 리비전을 받은 뒤 다시 push하세요.": {"ko": "서버의 브랜치가 그사이 앞서 나갔습니다. 동기화해서 새 리비전을 받은 뒤 다시 push하세요.", "en": "The branch moved on on the server meanwhile. Sync to bring in its new revisions, then push again."},
+  "이름이나 크기가 Lore의 한도를 넘었습니다. 더 짧은 이름을 쓰세요.": {"ko": "이름이나 크기가 Lore의 한도를 넘었습니다. 더 짧은 이름을 쓰세요.", "en": "A name or size is over Lore's limit. Use a shorter name."},
+  "다른 프로그램(다른 TOME 창이나 명령줄)이 이 작업본을 쓰는 중입니다. 잠시 뒤 다시 하세요.": {"ko": "다른 프로그램(다른 TOME 창이나 명령줄)이 이 작업본을 쓰는 중입니다. 잠시 뒤 다시 하세요.", "en": "Another program (another TOME window or the command line) is using this working copy. Try again in a moment."},
+  "더 새 Lore가 만든 데이터라 이 TOME으로는 다룰 수 없습니다. TOME을 업데이트하세요.": {"ko": "더 새 Lore가 만든 데이터라 이 TOME으로는 다룰 수 없습니다. TOME을 업데이트하세요.", "en": "This data was made by a newer Lore, so this TOME cannot handle it. Update TOME."},
+  "서버가 바빠서 요청을 미뤘습니다. 잠시 뒤 다시 하세요.": {"ko": "서버가 바빠서 요청을 미뤘습니다. 잠시 뒤 다시 하세요.", "en": "The server is busy and put the request off. Try again in a moment."},
   "64MB보다 커서 TOME에서는 열지 않습니다.": {"ko": "64MB보다 커서 TOME에서는 열지 않습니다.", "en": "Larger than 64 MB: TOME does not open it."},
   "메시 {p0}개 · 삼각형 {p1}개": {"ko": "메시 {p0}개 · 삼각형 {p1}개", "en": "{p0} meshes \u00b7 {p1} triangles"},
   "▶ 3D로 보기": {"ko": "▶ 3D로 보기", "en": "\u25b6 View in 3D"},

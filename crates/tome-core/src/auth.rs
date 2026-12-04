@@ -3,6 +3,8 @@ use crate::{CallResult, call, call_watching, interface};
 use lore::interface::{LoreGlobalArgs, LoreString};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
+
+const NOT_AUTHENTICATED: i32 = lore::interface::LORE_ERROR_CODE_NOT_AUTHENTICATED as i32;
 use std::{
     collections::BTreeMap,
     sync::{Mutex, OnceLock},
@@ -169,12 +171,17 @@ fn local_user(path: &str) -> Result<Option<CallResult>, String> {
             user_ids: Default::default(),
             with_identity_token: 0,
             with_access_token: 0,
+            with_claims: 0,
         },
     );
     if info.ok() {
         Ok(Some(info))
     } else if info.error.contains("No authentication configured") {
         Ok(None)
+    } else if info.status == NOT_AUTHENTICATED || info.error.contains("Not authenticated") {
+        // Lore 0.15 answers a logged-out working copy with NotAuthenticated instead of an empty
+        // listing: the server wants a login and there is none.
+        Ok(Some(CallResult { events: Vec::new(), status: 0, error: String::new() }))
     } else {
         Err(info.error)
     }
