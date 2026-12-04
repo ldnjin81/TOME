@@ -174,11 +174,14 @@ pub struct Repository {
     /// Who acts: on a server without authentication Lore records this name as the author of
     /// commits and the owner of locks. Empty: Lore's default (a logged-in identity, if any).
     pub identity: String,
+    /// Fail at once with WouldBlock (Lore 0.15 `--no-block`) instead of waiting while another
+    /// command or process uses the working copy. For background refreshes that may skip a turn.
+    pub no_block: bool,
 }
 
 impl Repository {
     pub fn open(path: impl Into<String>) -> Self {
-        Repository { path: path.into(), offline: false, identity: String::new() }
+        Repository { path: path.into(), offline: false, identity: String::new(), no_block: false }
     }
 
     pub(crate) fn globals(&self) -> LoreGlobalArgs {
@@ -187,6 +190,7 @@ impl Repository {
             // Relative paths in a call (stage, lock, ...) are relative to the working copy root.
             working_directory: LoreString::from_bytes(self.path.as_bytes()),
             offline: self.offline as u8,
+            no_block: self.no_block as u8,
             identity: LoreString::from_bytes(auth::identity_for_path(&self.path, &self.identity, !self.offline).as_bytes()),
             ..Default::default()
         }
@@ -522,7 +526,7 @@ impl Repository {
         if !branches.ok() {
             return Err(branches.error);
         }
-        let online = Repository { path: self.path.clone(), offline: false, identity: self.identity.clone() };
+        let online = Repository { path: self.path.clone(), offline: false, identity: self.identity.clone(), no_block: false };
         let mut revisions = Vec::new();
         let mut incomplete = Vec::new();
         for branch in model::branches(&branches).into_iter().filter(|b| !b.archived) {

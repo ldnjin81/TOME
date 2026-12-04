@@ -277,7 +277,7 @@ export default function App() {
   function pushJob(branch: string) {
     const where = path.trim();
     void startJob({ op: 'push', path: where, branch }, `${branch} push`, () => {
-      invoke<Done<Status>>('working_status', { path: where, offline: false }).then((d) => void refreshHistory(d.value), () => {});
+      invoke<Done<Status>>('working_status', { path: where, offline: false, quiet: true }).then((d) => void refreshHistory(d.value), () => {});
     });
   }
 
@@ -303,7 +303,7 @@ export default function App() {
         if (current) void refreshLocksQuietly(current, where);
       } else if (n.kind === 'branchPushed') {
         addToast(t("{p0}에 새 리비전 r{p1} push{p2}", { p0: branchName || t('브랜치'), p1: String(n.data.revisionNumber ?? ''), p2: who }), 'push');
-        invoke<Done<Status>>('working_status', { path: where.trim(), offline: false }).then((d) => setStatus(d.value), () => {});
+        invoke<Done<Status>>('working_status', { path: where.trim(), offline: false, quiet: true }).then((d) => setStatus(d.value), () => {});
         void loadStack(where);
         if (latest.current.graphLoaded) void loadGraph(where);
       } else {
@@ -442,7 +442,7 @@ export default function App() {
     if (next === 'locks') void run<Lock[]>('lock_board', { branch: overview.status.branch_name }, setLocks);
     if (next === 'assets') {
       // Fresh marks for the cards, quietly (no busy state, no error for an offline server).
-      invoke<Done<Status>>('working_status', { path: path.trim(), offline: true }).then((d) => setStatus(d.value), () => {});
+      invoke<Done<Status>>('working_status', { path: path.trim(), offline: true, quiet: true }).then((d) => setStatus(d.value), () => {});
       void refreshLocksQuietly(overview.status.branch_name);
     }
   }
@@ -595,7 +595,7 @@ export default function App() {
     const ok = await run<RestackOutcome>(command, args, restackDone);
     if (ok) return;
     setError((e) => (/put back as they were/.test(e) ? t("restack 중 오류가 나서 시작 전 상태로 되돌렸습니다. ({p0})", { p0: e.split(';')[0] }) : e));
-    invoke<Done<Status>>('working_status', { path: path.trim(), offline: true }).then((d) => void refreshHistory(d.value), () => {});
+    invoke<Done<Status>>('working_status', { path: path.trim(), offline: true, quiet: true }).then((d) => void refreshHistory(d.value), () => {});
   }
 
   function startRestack(plan: RestackPlan) {
@@ -981,7 +981,7 @@ export default function App() {
               setView({ lines, result });
               setViewLines(lines);
               // Refresh quietly, so the status bar keeps the view commands.
-              invoke<Done<Status>>('working_status', { path: path.trim(), offline: true }).then((d) => setStatus(d.value), () => {});
+              invoke<Done<Status>>('working_status', { path: path.trim(), offline: true, quiet: true }).then((d) => setStatus(d.value), () => {});
             })
           }
           onClose={() => setView(null)}

@@ -98,10 +98,14 @@ async fn branch_history(path: String, branch: String, offline: bool) -> Result<V
 
 /// The working copy after a scan, so new and edited files show up.
 #[tauri::command]
-async fn working_status(path: String, offline: bool) -> Result<Done<Status>, String> {
+async fn working_status(path: String, offline: bool, quiet: Option<bool>) -> Result<Done<Status>, String> {
     blocking(move || {
         let flag = if offline { " --offline" } else { "" };
-        Ok(Done { value: scanned_status(&repository(&path, offline))?, commands: vec![format!("lore status --scan{flag}")] })
+        // A quiet (background) refresh skips its turn rather than waiting behind another program.
+        let mut repo = repository(&path, offline);
+        repo.no_block = quiet.unwrap_or(false);
+        let flag = if repo.no_block { format!("{flag} --no-block") } else { flag.to_string() };
+        Ok(Done { value: scanned_status(&repo)?, commands: vec![format!("lore status --scan{flag}")] })
     })
     .await
 }

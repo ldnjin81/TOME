@@ -44,7 +44,7 @@ impl Repository {
         if remote_head.is_empty() || remote_head == status.revision {
             return Ok(Stack { drafts: Vec::new(), fork: None, incoming: Vec::new(), remote_head });
         }
-        let online = Repository { path: self.path.clone(), offline: false, identity: self.identity.clone() };
+        let online = Repository { path: self.path.clone(), offline: false, identity: self.identity.clone(), no_block: false };
         let remote_result = online.history_from(&remote_head, DEPTH);
         if !remote_result.ok() {
             return Err(remote_result.error);
@@ -133,7 +133,7 @@ pub fn preview(repository: &Repository, plan: &Plan, old_base: &str, old_order: 
     let base_changes = if plan.onto == old_base {
         Vec::new()
     } else {
-        let online = Repository { path: repository.path.clone(), offline: false, identity: repository.identity.clone() };
+        let online = Repository { path: repository.path.clone(), offline: false, identity: repository.identity.clone(), no_block: false };
         let result = ok(online.revision_diff(old_base, &plan.onto), "comparing the bases")?;
         model::diff_files(&result).into_iter().filter(|f| !f.directory).map(|f| f.path).collect()
     };

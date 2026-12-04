@@ -85,7 +85,7 @@ impl Repository {
     pub fn subscribe(&self, handler: impl Fn(Notification) + Send + Sync + 'static) -> Result<Subscription, String> {
         let (sender, receiver) = mpsc::channel();
         let context = Box::into_raw(Box::new(Context { handler: Box::new(handler), call: Mutex::new(Some(sender)) }));
-        let online = Repository { path: self.path.clone(), offline: false, identity: self.identity.clone() };
+        let online = Repository { path: self.path.clone(), offline: false, identity: self.identity.clone(), no_block: false };
         let globals = online.globals();
         let args = lore::notification::LoreNotificationSubscribeArgs::default();
         interface::lore_notification_subscribe_async(&globals, &args, LoreEventCallbackConfig { user_context: context as u64, func: Some(on_notification) });
