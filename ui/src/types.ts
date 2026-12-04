@@ -101,8 +101,10 @@ export interface Settings {
 
 /** A dry-run merge (tome-core model::MergePreview). */
 export interface MergePreview {
-  files: Array<{ path: string; action: 'add' | 'delete' | 'change'; conflict: boolean }>;
+  files: Array<{ path: string; action: 'add' | 'delete' | 'change'; conflict: boolean; unmergeable: boolean }>;
   conflicts: number;
+  /** File types the repository declares unmergeable (Lore 0.15 `unmergeable`), e.g. `uasset`. */
+  unmergeable: string[];
 }
 
 export interface AuthState {

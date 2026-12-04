@@ -844,6 +844,33 @@ impl Repository {
         listed
     }
 
+    /// The repository's metadata entry `key` (an empty key lists every entry).
+    pub fn repository_metadata(&self, key: &str) -> CallResult {
+        let args = lore::repository::LoreRepositoryMetadataGetArgs { key: LoreString::from_bytes(key.as_bytes()) };
+        call(interface::lore_repository_metadata_get_async, &self.globals(), &args)
+    }
+
+    /// Sets the repository's metadata entry `key` to the text `value` (the server may need
+    /// `owner` or `admin`, as for `unmergeable`).
+    pub fn set_repository_metadata(&self, key: &str, value: &str) -> CallResult {
+        let key = LoreString::from_bytes(key.as_bytes());
+        let value = LoreString::from_bytes(value.as_bytes());
+        let format = lore::interface::LORE_METADATA_TYPE_STRING;
+        let args = lore::repository::LoreRepositoryMetadataSetArgs {
+            keys: lore::interface::lore_string_array_t { ptr: &key, count: 1 },
+            values: lore::interface::lore_string_array_t { ptr: &value, count: 1 },
+            formats: lore::interface::lore_metadata_type_array_t { ptr: &format, count: 1 },
+        };
+        call(interface::lore_repository_metadata_set_async, &self.globals(), &args)
+    }
+
+    /// File types the repository declares unmergeable (Lore 0.15, e.g. `uasset,umap,psd`).
+    /// Empty when the key is not set or cannot be read.
+    pub fn unmergeable_types(&self) -> Vec<String> {
+        let result = self.repository_metadata("unmergeable");
+        if result.ok() { model::unmergeable_types(&result) } else { Vec::new() }
+    }
+
     /// The files that differ from `source` to `target` (revision ids; an empty target is the
     /// current revision).
     pub fn revision_diff(&self, source: &str, target: &str) -> CallResult {

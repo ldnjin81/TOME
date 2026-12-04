@@ -222,3 +222,18 @@ fn archived_branch_is_restored_with_its_id_and_history() {
     let refused = w.repo.restore_branch(&f.id, "f", &latest).unwrap_err();
     assert!(refused.contains("already exists"), "{refused}");
 }
+
+/// Lore 0.15's `unmergeable` repository metadata: TOME reads the declared types and marks the
+/// merge preview's files of those types.
+#[test]
+fn unmergeable_types_mark_the_merge_preview() {
+    let Some(server) = server() else { return };
+    let w = Work::diverged(&server, "unmergeable");
+    assert!(w.repo.unmergeable_types().is_empty(), "nothing declared yet");
+    ok(w.repo.set_repository_metadata("unmergeable", "bin, .UASSET"), "declare unmergeable");
+    assert_eq!(w.repo.unmergeable_types(), ["bin", "uasset"]);
+    let mut preview = model::merge_preview(&ok(w.repo.merge_preview("f"), "preview"));
+    preview.mark_unmergeable(w.repo.unmergeable_types());
+    let marked: Vec<_> = preview.files.iter().filter(|f| f.unmergeable).map(|f| f.path.as_str()).collect();
+    assert_eq!(marked, ["b.bin"], "{preview:?}");
+}

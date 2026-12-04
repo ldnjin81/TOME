@@ -1,4 +1,8 @@
 export const dictionary = {
+  "충돌한 파일 중 {count}개는 이 저장소가 병합하지 않는 종류({types})입니다. 내용을 섞을 수 없으니 변경 탭에서 어느 쪽을 남길지 골라야 합니다.": {"ko": "충돌한 파일 중 {count}개는 이 저장소가 병합하지 않는 종류({types})입니다. 내용을 섞을 수 없으니 변경 탭에서 어느 쪽을 남길지 골라야 합니다.", "en": "{count} of the conflicting files are of a type this repository does not merge ({types}). Their contents cannot be combined, so choose which side to keep on the Changes screen."},
+  "이 저장소는 이 종류의 파일을 병합하지 않습니다": {"ko": "이 저장소는 이 종류의 파일을 병합하지 않습니다", "en": "This repository does not merge files of this type"},
+  "병합 불가": {"ko": "병합 불가", "en": "Unmergeable"},
+  "이 저장소는 {types} 파일을 병합하지 않습니다.": {"ko": "이 저장소는 {types} 파일을 병합하지 않습니다.", "en": "This repository does not merge {types} files."},
   "서버의 브랜치가 그사이 앞서 나갔습니다. 동기화해서 새 리비전을 받은 뒤 다시 push하세요.": {"ko": "서버의 브랜치가 그사이 앞서 나갔습니다. 동기화해서 새 리비전을 받은 뒤 다시 push하세요.", "en": "The branch moved on on the server meanwhile. Sync to bring in its new revisions, then push again."},
   "이름이나 크기가 Lore의 한도를 넘었습니다. 더 짧은 이름을 쓰세요.": {"ko": "이름이나 크기가 Lore의 한도를 넘었습니다. 더 짧은 이름을 쓰세요.", "en": "A name or size is over Lore's limit. Use a shorter name."},
   "다른 프로그램(다른 TOME 창이나 명령줄)이 이 작업본을 쓰는 중입니다. 잠시 뒤 다시 하세요.": {"ko": "다른 프로그램(다른 TOME 창이나 명령줄)이 이 작업본을 쓰는 중입니다. 잠시 뒤 다시 하세요.", "en": "Another program (another TOME window or the command line) is using this working copy. Try again in a moment."},

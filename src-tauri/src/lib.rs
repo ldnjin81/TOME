@@ -494,7 +494,13 @@ async fn restore_branch(path: String, id: String, name: String, revision: Option
 /// What merging `from` into the current branch would bring in and conflict on, as a dry run.
 #[tauri::command]
 async fn merge_preview(path: String, from: String) -> Result<model::MergePreview, String> {
-    blocking(move || Ok(model::merge_preview(&checked(repository(&path, false).merge_preview(&from)).map_err(explain)?))).await
+    blocking(move || {
+        let repo = repository(&path, false);
+        let mut preview = model::merge_preview(&checked(repo.merge_preview(&from)).map_err(explain)?);
+        preview.mark_unmergeable(repo.unmergeable_types());
+        Ok(preview)
+    })
+    .await
 }
 
 #[tauri::command]
@@ -1054,6 +1060,12 @@ fn save_settings(app: tauri::AppHandle, settings: Settings) -> Result<(), String
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    // Lore 0.15 puts this name in front of `lore/<version>` in the user agent, so the server's
+    // logs tell TOME's requests apart. Job workers inherit it.
+    if std::env::var_os("LORE_USER_AGENT").is_none() {
+        // SAFETY: set at start-up, before Tauri or Lore start any thread.
+        unsafe { std::env::set_var("LORE_USER_AGENT", concat!("TOME/", env!("CARGO_PKG_VERSION"))) };
+    }
     tauri::Builder::default()
         .manage(Watch::default())
         .manage(AuthFlow::default())

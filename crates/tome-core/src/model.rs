@@ -259,6 +259,8 @@ pub struct MergeFile {
     pub action: String,
     /// The file would stop the merge with a conflict.
     pub conflict: bool,
+    /// Its type is one the repository declares unmergeable (Lore 0.15 `unmergeable` metadata).
+    pub unmergeable: bool,
 }
 
 /// What a dry-run merge reported: the files it would touch, conflicts first.
@@ -266,6 +268,38 @@ pub struct MergeFile {
 pub struct MergePreview {
     pub files: Vec<MergeFile>,
     pub conflicts: usize,
+    /// File types the repository declares unmergeable, such as `uasset` (lower case, no dot).
+    pub unmergeable: Vec<String>,
+}
+
+impl MergePreview {
+    /// Marks the files whose type the repository declares unmergeable.
+    pub fn mark_unmergeable(&mut self, types: Vec<String>) {
+        for file in &mut self.files {
+            file.unmergeable = is_unmergeable(&file.path, &types);
+        }
+        self.unmergeable = types;
+    }
+}
+
+/// The repository's `unmergeable` metadata as file types: `"uasset, .UMAP,psd"` →
+/// `["uasset", "umap", "psd"]`. No such key gives none.
+pub fn unmergeable_types(result: &CallResult) -> Vec<String> {
+    let mut types: Vec<String> = result
+        .data("metadata")
+        .filter(|m| m["key"] == "unmergeable")
+        .flat_map(|m| text(&m["value"]["data"]).split([',', ' ', ';']).map(str::to_owned).collect::<Vec<_>>())
+        .map(|t| t.trim().trim_start_matches('.').to_ascii_lowercase())
+        .filter(|t| !t.is_empty())
+        .collect();
+    types.dedup();
+    types
+}
+
+/// Whether `path`'s extension is one of `types` (case-insensitive).
+pub fn is_unmergeable(path: &str, types: &[String]) -> bool {
+    let name = path.rsplit(['/', '\\']).next().unwrap_or(path);
+    name.rsplit_once('.').is_some_and(|(_, ext)| types.iter().any(|t| t.eq_ignore_ascii_case(ext)))
 }
 
 pub fn merge_preview(result: &CallResult) -> MergePreview {
@@ -280,18 +314,18 @@ pub fn merge_preview(result: &CallResult) -> MergePreview {
                 Some("delete") => "delete",
                 _ => "change",
             };
-            MergeFile { conflict: conflicted.contains(&path), path, action: action.into() }
+            MergeFile { conflict: conflicted.contains(&path), path, action: action.into(), unmergeable: false }
         })
         .collect();
     // A conflict Lore reports without a sync line still belongs in the list.
     for path in &conflicted {
         if !files.iter().any(|f| &f.path == path) {
-            files.push(MergeFile { path: path.clone(), action: "change".into(), conflict: true });
+            files.push(MergeFile { path: path.clone(), action: "change".into(), conflict: true, unmergeable: false });
         }
     }
     files.sort_by(|a, b| b.conflict.cmp(&a.conflict).then_with(|| a.path.cmp(&b.path)));
     files.dedup_by(|a, b| a.path == b.path);
-    MergePreview { conflicts: conflicted.len(), files }
+    MergePreview { conflicts: conflicted.len(), files, unmergeable: Vec::new() }
 }
 
 /// A repository on the server.
@@ -370,6 +404,28 @@ pub fn history(result: &CallResult) -> Vec<Revision> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn unmergeable_types_are_read_and_matched() {
+        let result = CallResult {
+            events: vec![serde_json::json!({"tagName": "metadata", "data": {"key": "unmergeable", "value": {"tag": "string", "data": "uasset, .UMAP;psd,,"}}})],
+            status: 0,
+            error: String::new(),
+        };
+        let types = super::unmergeable_types(&result);
+        assert_eq!(types, ["uasset", "umap", "psd"]);
+        assert!(super::is_unmergeable("Content/Maps/Main.umap", &types));
+        assert!(super::is_unmergeable("Content\\Hero.UASSET", &types));
+        assert!(!super::is_unmergeable("Source/Hero.cpp", &types));
+        assert!(!super::is_unmergeable("uasset", &types));
+        let mut preview = super::MergePreview {
+            files: vec![super::MergeFile { path: "a.psd".into(), action: "change".into(), conflict: true, unmergeable: false }],
+            conflicts: 1,
+            unmergeable: Vec::new(),
+        };
+        preview.mark_unmergeable(types);
+        assert!(preview.files[0].unmergeable);
+    }
+
     #[test]
     fn merge_preview_lists_conflicts_first() {
         let result = CallResult {

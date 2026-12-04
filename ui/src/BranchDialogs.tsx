@@ -59,6 +59,11 @@ export function NewBranchDialog({ from, taken, busy, onCreate, onClose }: { from
   );
 }
 
+/** Conflicting files of a type the repository declares unmergeable. */
+export function unmergeableConflicts(preview: MergePreview) {
+  return preview.files.filter((f) => f.conflict && f.unmergeable).length;
+}
+
 /** Merge another branch into the current one. */
 export function MergeDialog({ path, from, into, busy, onMerge, onClose }: { path: string; from: string; into: string; busy: boolean; onMerge: (message: string) => void; onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -101,17 +106,24 @@ export function MergeDialog({ path, from, into, busy, onMerge, onClose }: { path
                   ? t("파일 {count}개가 바뀌고, 그중 {conflicts}개는 충돌합니다.", { count: preview.files.length, conflicts: preview.conflicts })
                   : t("파일 {count}개가 바뀝니다. 충돌은 없습니다.", { count: preview.files.length })}
               </p>
+              {unmergeableConflicts(preview) > 0 && (
+                <p className="warn-line">{t("충돌한 파일 중 {count}개는 이 저장소가 병합하지 않는 종류({types})입니다. 내용을 섞을 수 없으니 변경 탭에서 어느 쪽을 남길지 골라야 합니다.", { count: unmergeableConflicts(preview), types: preview.unmergeable.join(', ') })}</p>
+              )}
               <ul className="merge-files">
                 {preview.files.slice(0, PREVIEW_ROWS).map((file) => (
                   <li key={file.path} className={file.conflict ? 'conflict' : ''}>
                     <span className="merge-action">{file.conflict ? t("충돌") : t(ACTIONS[file.action] ?? '변경@@상태')}</span>
                     <span className="mono">{file.path}</span>
+                    {file.unmergeable && <span className="badge merge-unmergeable" title={t("이 저장소는 이 종류의 파일을 병합하지 않습니다")}>{t("병합 불가")}</span>}
                   </li>
                 ))}
               </ul>
               {preview.files.length > PREVIEW_ROWS && <p className="muted small">{t("외 {count}개", { count: preview.files.length - PREVIEW_ROWS })}</p>}
             </>)}
         </section>
+        {preview && preview.unmergeable.length > 0 && (
+          <p className="muted small">{t("이 저장소는 {types} 파일을 병합하지 않습니다.", { types: preview.unmergeable.join(', ') })}</p>
+        )}
         <label className="field">
           <span>{t("커밋 메시지")}</span>
           <input autoFocus value={message} onChange={(e) => setMessage(e.target.value)} />
