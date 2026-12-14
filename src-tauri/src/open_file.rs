@@ -61,7 +61,7 @@ pub fn open(root: &Path, file: &str) -> Result<(), String> {
         return Err(format!("Not opened, it could run a program: {file}"));
     }
     #[cfg(windows)]
-    return shell_execute("open", &target);
+    return shell_open(&target);
     #[cfg(target_os = "macos")]
     return start(std::process::Command::new("/usr/bin/open").arg(&target));
     #[cfg(not(any(windows, target_os = "macos")))]
@@ -75,7 +75,7 @@ pub fn open_with(root: &Path, file: &str, app: &str) -> Result<(), String> {
     #[cfg(windows)]
     {
         let _ = app;
-        shell_execute("openas", &target)
+        shell_open_with(&target)
     }
     #[cfg(target_os = "macos")]
     {
@@ -104,18 +104,15 @@ fn start(command: &mut std::process::Command) -> Result<(), String> {
 }
 
 #[cfg(windows)]
-fn shell_execute(verb: &str, target: &Path) -> Result<(), String> {
-    use std::os::windows::ffi::OsStrExt;
+fn shell_open(target: &Path) -> Result<(), String> {
     #[link(name = "shell32")]
     unsafe extern "system" {
         fn ShellExecuteW(window: *mut std::ffi::c_void, verb: *const u16, file: *const u16, parameters: *const u16, directory: *const u16, show: i32) -> isize;
     }
     const SHOW_NORMAL: i32 = 1;
     const NO_ASSOCIATION: isize = 31;
-    let verb: Vec<u16> = verb.encode_utf16().chain([0]).collect();
-    // canonicalize() gives `\\?\C:\...` (`\\?\UNC\server\...`), which many programs cannot open.
-    let wide: Vec<u16> = target.as_os_str().encode_wide().collect();
-    let file: Vec<u16> = shell_path(&wide).into_iter().chain([0]).collect();
+    let verb: Vec<u16> = "open".encode_utf16().chain([0]).collect();
+    let file = shell_file(target);
     // SAFETY: both strings end in NUL and outlive the call; the other pointers may be null.
     let result = unsafe { ShellExecuteW(std::ptr::null_mut(), verb.as_ptr(), file.as_ptr(), std::ptr::null(), std::ptr::null(), SHOW_NORMAL) };
     match result {
@@ -123,6 +120,41 @@ fn shell_execute(verb: &str, target: &Path) -> Result<(), String> {
         NO_ASSOCIATION => Err("No program opens this kind of file".into()),
         r => Err(format!("Windows could not open the file (code {r})")),
     }
+}
+
+/// Shows the system's "How do you want to open this file?" window and waits until it closes.
+#[cfg(windows)]
+fn shell_open_with(target: &Path) -> Result<(), String> {
+    #[repr(C)]
+    struct OpenAsInfo {
+        file: *const u16,
+        class: *const u16,
+        flags: i32,
+    }
+    #[link(name = "shell32")]
+    unsafe extern "system" {
+        fn SHOpenWithDialog(window: *mut std::ffi::c_void, info: *const OpenAsInfo) -> i32;
+    }
+    // Offer "always use this app", and open the file with the choice.
+    const ALLOW_REGISTRATION: i32 = 1;
+    const EXEC: i32 = 4;
+    const CANCELLED: i32 = 0x8007_04C7_u32 as i32;
+    let file = shell_file(target);
+    let info = OpenAsInfo { file: file.as_ptr(), class: std::ptr::null(), flags: ALLOW_REGISTRATION | EXEC };
+    // SAFETY: `info` and the NUL-terminated path outlive the call, which waits for the window.
+    match unsafe { SHOpenWithDialog(std::ptr::null_mut(), &info) } {
+        r if r >= 0 || r == CANCELLED => Ok(()),
+        r => Err(format!("Windows could not open the file (code {r:#x})")),
+    }
+}
+
+/// `target` as the shell takes it, ending in NUL: canonicalize() gives `\\?\C:\...`
+/// (`\\?\UNC\server\...`), which many programs cannot open.
+#[cfg(windows)]
+fn shell_file(target: &Path) -> Vec<u16> {
+    use std::os::windows::ffi::OsStrExt;
+    let wide: Vec<u16> = target.as_os_str().encode_wide().collect();
+    shell_path(&wide).into_iter().chain([0]).collect()
 }
 
 /// A verbatim Windows path without its `\\?\` prefix.
