@@ -38,6 +38,8 @@ export default function BranchExplorer({ path, offline, status, stack, selected,
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const viewport = useRef<HTMLDivElement>(null);
+  /** 지금 그려 둔 레이아웃의 작업본 경로. */
+  const shownFor = useRef('');
   const drag = useRef<{ x: number; y: number; left: number; top: number } | null>(null);
   const [view, setView] = useState({ left: 0, top: 0, width: 1000, height: 800 });
   const [tip, setTip] = useState<{ node: ExplorerNode; x: number; y: number } | null>(null);
@@ -46,14 +48,19 @@ export default function BranchExplorer({ path, offline, status, stack, selected,
     let cancelled = false;
     // 외부 요청의 대기 상태를 렌더 후 반영한다.
     queueMicrotask(() => { if (!cancelled) { setLoading(true); setError(''); } });
-    invoke<ExplorerLayout>('branch_explorer', { path, offline, archived, timezoneOffsetMinutes: -new Date().getTimezoneOffset(), days }).then((layout) => {
-      if (cancelled) return;
+    const read = (local: boolean) => invoke<ExplorerLayout>('branch_explorer', { path, offline: local, archived, timezoneOffsetMinutes: -new Date().getTimezoneOffset(), days });
+    const show = (layout: ExplorerLayout) => {
+      shownFor.current = path;
       setData(layout); onData(layout);
       requestAnimationFrame(() => {
         const el = viewport.current;
         if (el) { const position = recentPosition(layout.nodes, el.clientWidth, el.clientHeight, zoomRef.current); el.scrollLeft = position.left; el.scrollTop = position.top; }
       });
-    }, (e) => { if (!cancelled) setError(String(e)); }).finally(() => { if (!cancelled) setLoading(false); });
+    };
+    let answered = false;
+    // 서버가 느리거나 끊기면 답이 십여 초 걸린다. 처음에는 작업본에 있는 것부터 바로 그린다.
+    if (!offline && shownFor.current !== path) read(true).then((layout) => { if (!cancelled && !answered) show(layout); }, () => {});
+    read(offline).then((layout) => { answered = true; if (!cancelled) show(layout); }, (e) => { if (!cancelled) setError(String(e)); }).finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
   }, [path, offline, archived, refresh, onData, status.revision, days]);
 

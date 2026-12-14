@@ -661,6 +661,7 @@ export default function App() {
 
   /** 고른 프로그램으로 연다. 윈도우는 시스템 창이 묻고, 맥은 여기서 앱을 고른다. */
   async function openWith(file: string) {
+    setError('');
     try {
       let app = '';
       if (/Mac/.test(navigator.userAgent)) {
@@ -678,11 +679,11 @@ export default function App() {
   function fileActions(file: string) {
     const actions = [
       { label: t("파일 기록"), run: () => setHistoryOf(file) },
-      { label: /Mac/.test(navigator.userAgent) ? t("Finder에서 보기") : t("탐색기에서 보기"), run: () => { invoke('reveal_file', { path: path.trim(), file }).catch((e) => setError(String(e))); } },
+      { label: /Mac/.test(navigator.userAgent) ? t("Finder에서 보기") : t("탐색기에서 보기"), run: () => { setError(''); invoke('reveal_file', { path: path.trim(), file }).catch((e) => setError(String(e))); } },
     ];
     const entry = status?.files.find((f) => f.path === file);
     if (entry?.action !== 'delete' && !entry?.directory) {
-      actions.unshift({ label: t("열기@@파일"), run: () => { invoke('open_file', { path: path.trim(), file }).catch((e) => setError(String(e))); } });
+      actions.unshift({ label: t("열기@@파일"), run: () => { setError(''); invoke('open_file', { path: path.trim(), file }).catch((e) => setError(String(e))); } });
       if (!/Linux/.test(navigator.userAgent)) actions.splice(1, 0, { label: t("연결 프로그램…"), run: () => void openWith(file) });
     }
     // 아직 추적하지 않는 새 파일만: 추적 중인 파일은 무시 목록에 넣어도 계속 추적된다.
