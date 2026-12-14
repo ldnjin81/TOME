@@ -1,4 +1,13 @@
 export const dictionary = {
+  "서버 브랜치를 읽지 못해 이 작업본에 있는 브랜치만 보여 줍니다.": {"ko": "서버 브랜치를 읽지 못해 이 작업본에 있는 브랜치만 보여 줍니다.", "en": "Could not read the server's branches, so only the ones in this working copy are shown."},
+  "열면 실행될 수 있는 파일이라 TOME에서는 열지 않습니다. 믿을 수 있는 파일이면 폴더에서 직접 여세요.": {"ko": "열면 실행될 수 있는 파일이라 TOME에서는 열지 않습니다. 믿을 수 있는 파일이면 폴더에서 직접 여세요.", "en": "TOME does not open files that could run a program. If you trust it, open it from its folder."},
+  "이 작업본에 없는 파일입니다. 지워졌거나 아직 받지 않은 파일일 수 있습니다.": {"ko": "이 작업본에 없는 파일입니다. 지워졌거나 아직 받지 않은 파일일 수 있습니다.", "en": "This file is not in the working copy. It may have been deleted or not downloaded yet."},
+  "이 종류의 파일을 여는 프로그램이 정해져 있지 않습니다. 우클릭 메뉴의 연결 프로그램에서 고르세요.": {"ko": "이 종류의 파일을 여는 프로그램이 정해져 있지 않습니다. 우클릭 메뉴의 연결 프로그램에서 고르세요.", "en": "No program is set to open this kind of file. Right-click it and use Open with to pick one."},
+  "열기@@파일": {"ko": "열기", "en": "Open"},
+  "연결 프로그램…": {"ko": "연결 프로그램…", "en": "Open with\u2026"},
+  "이 파일을 열 앱": {"ko": "이 파일을 열 앱", "en": "Choose an app to open this file"},
+  "앱": {"ko": "앱", "en": "Applications"},
+  "Lore가 이유를 알리지 않고 실패했습니다. 다시 해도 같으면 같은 일을 명령줄(lore)에서 해 보세요.": {"ko": "Lore가 이유를 알리지 않고 실패했습니다. 다시 해도 같으면 같은 일을 명령줄(lore)에서 해 보세요.", "en": "Lore failed without saying why. If it happens again, try the same thing on the command line (lore)."},
   "이 저장소에는 서버에 저장된 View가 {p0}개 있습니다({p1}). View 버튼에서 고를 수 있어요.": {"ko": "이 저장소에는 서버에 저장된 View가 {p0}개 있습니다({p1}). View 버튼에서 고를 수 있어요.", "en": "This repository has {p0} Views saved on the server ({p1}). Pick one from the View button."},
   "서버에 저장된 View": {"ko": "서버에 저장된 View", "en": "Views saved on the server"},
   "아직 없습니다. 아래에서 지금 규칙을 이름 붙여 저장하면 팀이 함께 씁니다.": {"ko": "아직 없습니다. 아래에서 지금 규칙을 이름 붙여 저장하면 팀이 함께 씁니다.", "en": "None yet. Name the current rules below and save them for the whole team."},

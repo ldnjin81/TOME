@@ -21,6 +21,13 @@ describe('explainError', () => {
     expect(explainError('BranchAdvanced')).toMatch(/^The branch moved on on the server meanwhile/);
   });
 
+  it('이유 없는 실패와 파일 열기 거부를 안내한다', () => {
+    expect(explainError('Lore gave no reason (status 55)')).toMatch(/^Lore가 이유를 알리지 않고.*status 55/);
+    expect(explainError('Not opened, it could run a program: Tools/run.bat')).toMatch(/^열면 실행될 수 있는 파일/);
+    expect(explainError('No such file in the working copy: a.png')).toMatch(/^이 작업본에 없는 파일/);
+    expect(explainError('No program opens this kind of file')).toMatch(/^이 종류의 파일을 여는 프로그램/);
+  });
+
   it('보관 브랜치 복원 오류는 복원 안내로, 원인 문구보다 먼저 맞춘다', () => {
     expect(explainError('A branch named feat already exists; rename or archive it before restoring')).toMatch(/^같은 이름의 활성 브랜치가 있어 복원할 수 없습니다/);
     expect(explainError('Restored feat locally, but could not push it: Disconnected from server')).toMatch(/^이 작업본에서는 복원했지만 서버에 올리지 못했습니다/);

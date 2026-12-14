@@ -10,6 +10,8 @@ export interface ExplorerLayout {
   width: number;
   root: string;
   incomplete: string[];
+  /** 서버 브랜치를 못 읽은 까닭. 이때는 작업본에 있는 브랜치만 들어 있다. 읽었거나 오프라인이면 ''. */
+  remote_error: string;
   /** 이 시각(Unix ms) 이후의 기록만 읽었다. 0이면 전체. */
   since: number;
 }

@@ -32,13 +32,28 @@ pub struct CallResult {
     pub events: Vec<Value>,
     /// The status of the `Complete` event: 0 on success.
     pub status: i32,
-    /// The error message of the `Complete` event; empty on success.
+    /// The error message of the `Complete` event; empty on success, never empty on failure
+    /// (see [`failure`]).
     pub error: String,
+}
+
+/// How [`failure`] starts; the number after it is Lore's status code.
+const NO_REASON: &str = "Lore gave no reason (status ";
+
+/// A failed call's message. Lore can fail a call without saying why; an empty error would show
+/// the user nothing at all, so the status code stands in for it.
+pub(crate) fn failure(status: i32, error: String) -> String {
+    if status != 0 && error.trim().is_empty() { format!("{NO_REASON}{status})") } else { error }
 }
 
 impl CallResult {
     pub fn ok(&self) -> bool {
         self.status == 0
+    }
+
+    /// Whether Lore said why the call failed.
+    pub fn explained(&self) -> bool {
+        !self.error.is_empty() && !self.error.starts_with(NO_REASON)
     }
 
     /// The data of every event with this tag (`"branchListEntry"`, ...).
@@ -159,7 +174,19 @@ pub fn call_watching<A>(
             Message::End => break,
         }
     }
+    result.error = failure(result.status, result.error);
     result
+}
+
+#[cfg(test)]
+mod failure_tests {
+    #[test]
+    fn a_failure_always_has_a_message() {
+        assert_eq!(super::failure(0, String::new()), "");
+        assert_eq!(super::failure(9, "Not supported".into()), "Not supported");
+        assert_eq!(super::failure(55, " ".into()), "Lore gave no reason (status 55)");
+        assert_eq!(super::failure(-1, String::new()), "Lore gave no reason (status -1)");
+    }
 }
 
 /// How a conflicted file is settled.
@@ -180,6 +207,9 @@ pub struct Graph {
     pub rows: Vec<graph::Row>,
     /// Branches whose history could not be read in full, as `"name: error"`.
     pub incomplete: Vec<String>,
+    /// Why the server's branches are missing (server down, logged out): the graph then shows
+    /// only what this working copy has. Empty when they were read, or offline.
+    pub remote_error: String,
 }
 
 /// The repositories on the server at `url` (`lore://host:port`), asked as `identity`.
@@ -556,16 +586,18 @@ impl Repository {
     /// (reading only); what still cannot be read is listed in [`Graph::incomplete`], and the
     /// revisions already returned are kept.
     pub fn graph(&self, length: u32) -> Result<Graph, String> {
-        let branches = self.branches();
-        if !branches.ok() {
-            return Err(branches.error);
-        }
+        let (branches, remote_error) = self.branches_at_hand(false)?;
+        // The server just failed: do not ask it again for every branch.
+        let server_failed = !remote_error.is_empty();
+        let local = Repository { path: self.path.clone(), offline: true, identity: self.identity.clone(), no_block: self.no_block };
+        let reader = if server_failed { &local } else { self };
+        let ask_again = reader.offline && !server_failed;
         let online = Repository { path: self.path.clone(), offline: false, identity: self.identity.clone(), no_block: false };
         let mut revisions = Vec::new();
         let mut incomplete = Vec::new();
         for branch in model::branches(&branches).into_iter().filter(|b| !b.archived) {
-            let mut history = self.history(&branch.name, length);
-            if !history.ok() && self.offline {
+            let mut history = reader.history(&branch.name, length);
+            if !history.ok() && ask_again {
                 let again = online.history(&branch.name, length);
                 if again.ok() || model::history(&again).len() > model::history(&history).len() {
                     history = again;
@@ -594,8 +626,8 @@ impl Repository {
             }
             let mut found = Vec::new();
             for parent in wanted {
-                let mut side = self.history_from(&parent, length);
-                if !side.ok() && self.offline {
+                let mut side = reader.history_from(&parent, length);
+                if !side.ok() && ask_again {
                     side = online.history_from(&parent, length);
                 }
                 found.extend(model::history(&side));
@@ -603,7 +635,7 @@ impl Repository {
             }
             revisions.extend(found);
         }
-        Ok(Graph { rows: graph::layout(&revisions), incomplete })
+        Ok(Graph { rows: graph::layout(&revisions), incomplete, remote_error })
     }
 
     /// Moves the branch's local head to `revision` (the working files are not touched; sync to
@@ -863,9 +895,31 @@ impl Repository {
     /// copy has not seen. `archived` keeps the archived ones in the result. A failed remote
     /// listing fails the whole call.
     pub(crate) fn branch_list(&self, archived: bool) -> CallResult {
+        let (mut listed, remote) = self.branch_lists(archived);
+        if let Some((status, error)) = remote {
+            listed.status = status;
+            listed.error = error;
+        }
+        listed
+    }
+
+    /// [`Self::branch_list`] for showing branches: when only the remote listing fails, the local
+    /// branches still come back, with the reason the server's are missing.
+    pub(crate) fn branches_at_hand(&self, archived: bool) -> Result<(CallResult, String), String> {
+        let (listed, remote) = self.branch_lists(archived);
+        if !listed.ok() {
+            return Err(listed.error);
+        }
+        Ok((listed, remote.map(|(_, error)| error).unwrap_or_default()))
+    }
+
+    /// The local listing with the remote's extra branches added, and the remote listing's status
+    /// and error if that failed.
+    fn branch_lists(&self, archived: bool) -> (CallResult, Option<(i32, String)>) {
         const ENTRY: &str = "branchListEntry";
         let all = lore::branch::LoreBranchListArgs { archived: 1 };
         let mut listed = call(interface::lore_branch_list_async, &self.globals(), &all);
+        let mut failed = None;
         if listed.ok() && !self.offline {
             let remote = call(interface::lore_branch_list_async, &LoreGlobalArgs { remote: 1, ..self.globals() }, &all);
             let known: std::collections::HashSet<String> =
@@ -873,13 +927,14 @@ impl Repository {
             listed.events.extend(remote.events.into_iter().filter(|e| {
                 e["tagName"] != ENTRY || e["data"]["id"].as_str().is_some_and(|id| !known.contains(id))
             }));
-            listed.status = remote.status;
-            listed.error = remote.error;
+            if remote.status != 0 {
+                failed = Some((remote.status, remote.error));
+            }
         }
         if !archived {
             listed.events.retain(|e| e["tagName"] != ENTRY || e["data"]["archived"].as_u64().unwrap_or(0) == 0);
         }
-        listed
+        (listed, failed)
     }
 
     /// The repository tree of the current revision under `path` (empty: the root), `depth`

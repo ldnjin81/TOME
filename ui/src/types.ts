@@ -198,6 +198,8 @@ export interface Graph {
   rows: GraphRow[];
   /** Branches whose history could not be read in full. */
   incomplete: string[];
+  /** Why only this working copy's branches are shown (the server's could not be read); '' otherwise. */
+  remote_error: string;
 }
 
 /** Diffs (crates/tome-core/src/model.rs). */

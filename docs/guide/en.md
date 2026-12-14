@@ -63,6 +63,10 @@ TOME does not display token values or save them in its settings. Lore manages cr
 
 Push and Sync can take a while: a progress window opens and **Cancel** stops part way. Running it again picks up where it stopped.
 
+Right-click a file to **Open** it in its default program, or use **Open with…** to pick one. TOME does not open files that would run, such as batch files and programs.
+
+Changes made in the editor or on the command line show up when you come back to the TOME window. In a large working copy TOME checks less often, so scanning stays light.
+
 In the **File history** window, the **Line by line** tab shows the revision, author and message that last changed each line of the file (`lore file audit`). Click a range's label to see that revision's change. Lines edited on disk but not committed yet show as **Not committed**.
 
 ![Line by line](images/en/audit.png)
@@ -159,7 +163,7 @@ TOME explains common Lore errors and what to do about them, keeping the original
 
 In programmer mode, open **Branches** to see a tree grouped by each branch's creation parent alongside a horizontal timeline. Search names, collapse subtrees, or show archived branches to narrow the view. Dates use your local time zone; dates without revisions are folded into a single column.
 
-Click a node to open the existing revision details on the right. Dashed circles mark unpushed revisions; circles with an inner dot mark merges. Click a branch name to move to its lane. Use the zoom and fit buttons or ⌘/Ctrl+wheel to zoom, and drag empty space or scroll to pan. Focus the timeline and press Enter to enter the nodes, then use ←→ within a lane and ↑↓ between lanes. If some history could not be read, expand the warning, check your connection, and refresh.
+Click a node to open the existing revision details on the right. Dashed circles mark unpushed revisions; circles with an inner dot mark merges. Click a branch name to move to its lane. Use the zoom and fit buttons or ⌘/Ctrl+wheel to zoom, and drag empty space or scroll to pan. Focus the timeline and press Enter to enter the nodes, then use ←→ within a lane and ↑↓ between lanes. If some history could not be read, expand the warning, check your connection, and refresh. When the server can't be reached, only the branches in this working copy are shown, with the reason.
 
 ## TOME updates
 

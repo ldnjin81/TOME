@@ -33,6 +33,8 @@ import { MergeDialog, NewBranchDialog } from './BranchDialogs';
 import { ACTION_MARK, DiffDialog, countLines } from './DiffView';
 import Assets, { AssetDetails, assetMarks } from './Assets';
 import { orderBranches } from './branchLogic';
+import { mergeRefreshed, refreshDue } from './focusRefresh';
+import { open as pickApp } from '@tauri-apps/plugin-dialog';
 
 type Tab = 'branches' | 'history' | 'assets' | 'changes' | 'locks';
 
@@ -315,6 +317,41 @@ export default function App() {
     };
     // Subscribed once; the handler reads the latest state through the ref.
     // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Files change outside TOME (the editor, the command line): read the working copy again when
+  // the window comes back. Quiet, offline, and skipped while TOME or another program is at work.
+  const shown = useRef({ path, status: overview?.status ?? null, working: false, refreshHistory });
+  useEffect(() => {
+    shown.current = { path, status: overview?.status ?? null, working: busy || !!job || !!toolRun?.running, refreshHistory };
+  });
+  useEffect(() => {
+    let last: { ended: number; took: number } | null = null;
+    let reading = false;
+    const refresh = async () => {
+      const before = shown.current;
+      if (!before.status || before.working || reading || !refreshDue(Date.now(), last)) return;
+      reading = true;
+      const started = Date.now();
+      try {
+        const { value } = await invoke<Done<Status>>('working_status', { path: before.path.trim(), offline: true, quiet: true });
+        const now = shown.current;
+        // Something else changed the screen meanwhile: what it shows is newer.
+        if (now.working || now.path !== before.path || now.status !== before.status) return;
+        const merged = mergeRefreshed(before.status, value);
+        if (merged.kind === 'files') setStatus(merged.status);
+        if (merged.kind === 'history') await now.refreshHistory(merged.status);
+      } catch {
+        // another program is using the working copy: the next return reads it
+      } finally {
+        last = { ended: Date.now(), took: Date.now() - started };
+        reading = false;
+      }
+    };
+    const stop = listen('tauri://focus', () => void refresh());
+    return () => {
+      void stop.then((unlisten) => unlisten());
+    };
   }, []);
 
   async function loadTools(where = path) {
@@ -622,14 +659,33 @@ export default function App() {
     }
   }
 
+  /** 고른 프로그램으로 연다. 윈도우는 시스템 창이 묻고, 맥은 여기서 앱을 고른다. */
+  async function openWith(file: string) {
+    try {
+      let app = '';
+      if (/Mac/.test(navigator.userAgent)) {
+        const picked = await pickApp({ title: t("이 파일을 열 앱"), defaultPath: '/Applications', filters: [{ name: t("앱"), extensions: ['app'] }] });
+        if (typeof picked !== 'string') return;
+        app = picked;
+      }
+      await invoke('open_file_with', { path: path.trim(), file, app });
+    } catch (e) {
+      setError(String(e));
+    }
+  }
+
   /** 파일 하나를 우클릭했을 때 사용자 도구 위에 붙는 동작. */
   function fileActions(file: string) {
     const actions = [
       { label: t("파일 기록"), run: () => setHistoryOf(file) },
       { label: /Mac/.test(navigator.userAgent) ? t("Finder에서 보기") : t("탐색기에서 보기"), run: () => { invoke('reveal_file', { path: path.trim(), file }).catch((e) => setError(String(e))); } },
     ];
-    // 아직 추적하지 않는 새 파일만: 추적 중인 파일은 무시 목록에 넣어도 계속 추적된다.
     const entry = status?.files.find((f) => f.path === file);
+    if (entry?.action !== 'delete' && !entry?.directory) {
+      actions.unshift({ label: t("열기@@파일"), run: () => { invoke('open_file', { path: path.trim(), file }).catch((e) => setError(String(e))); } });
+      if (!/Linux/.test(navigator.userAgent)) actions.splice(1, 0, { label: t("연결 프로그램…"), run: () => void openWith(file) });
+    }
+    // 아직 추적하지 않는 새 파일만: 추적 중인 파일은 무시 목록에 넣어도 계속 추적된다.
     if (entry && entry.action === 'add' && !entry.staged) {
       actions.push({ label: t("무시 목록에 추가(.loreignore)"), run: () => void run<boolean>('add_to_ignore', { file }, (added) => {
         if (!added) setError(t("이미 .loreignore에 있습니다: {file}", { file }));
@@ -795,7 +851,7 @@ export default function App() {
               onFold={setFoldReq}
             />
           )}
-          {tab === 'branches' && status && <BranchExplorer path={path.trim()} offline={offline} status={status} stack={stackInfo} selected={selected} busy={busy} onSelect={setSelected} onData={setExplorer} onNewBranch={() => setNewBranch(true)} onSwitch={switchFromExplorer} restoring={restoring} onRestore={(b) => void restoreBranch(b, false)} />}
+          {tab === 'branches' && status && <BranchExplorer path={path.trim()} offline={offline} status={status} stack={stackInfo} selected={selected} busy={busy} onSelect={setSelected} onData={setExplorer} onNewBranch={() => setNewBranch(true)} onSwitch={switchFromExplorer} restoring={restoring} onRestore={(b) => void restoreBranch(b, false)} onLogin={() => setLogin(true)} />}
           {tab === 'assets' && status && (
             <Assets
               path={path.trim()}

@@ -1,5 +1,6 @@
 //! The TOME window. Commands run Lore calls on a blocking thread and return the UI models.
 
+mod open_file;
 mod updater;
 
 use serde::{Deserialize, Serialize};
@@ -65,7 +66,7 @@ fn open(path: String, offline: bool, length: u32) -> Result<Overview, String> {
     let repository = repository(&path, offline);
     let status_result = repository.status();
     let status = model::status(&status_result).ok_or_else(|| {
-        if status_result.error.is_empty() { format!("not a Lore working copy: {path}") } else { status_result.error.clone() }
+        if status_result.explained() { status_result.error.clone() } else { format!("not a Lore working copy: {path}") }
     })?;
     let branches = model::branches(&repository.branches());
     let history = model::history(&repository.history(&status.branch_name, length));
@@ -247,6 +248,18 @@ async fn add_to_ignore(path: String, file: String) -> Result<Done<bool>, String>
         Ok(Done { value: added, commands: vec!["edit .loreignore".to_string()] })
     })
     .await
+}
+
+/// Opens a working-copy file in its default program (files that would run are refused).
+#[tauri::command]
+async fn open_file(path: String, file: String) -> Result<(), String> {
+    blocking(move || open_file::open(std::path::Path::new(&path), &file)).await
+}
+
+/// Opens a working-copy file in a program the user picks (`app`: the one picked, macOS only).
+#[tauri::command]
+async fn open_file_with(path: String, file: String, app: String) -> Result<(), String> {
+    blocking(move || open_file::open_with(std::path::Path::new(&path), &file, &app)).await
 }
 
 /// Shows a working-copy file in Explorer (Finder on macOS) with the file selected; a file that
@@ -1147,6 +1160,8 @@ pub fn run() {
             asset_media,
             add_to_ignore,
             reveal_file,
+            open_file,
+            open_file_with,
             apply_view,
             list_repositories,
             graph,

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { RevisionGlyph } from './Glyph';
 import { invoke } from '@tauri-apps/api/core';
+import { explainError, needsLogin } from './errors';
 import { t, getLocale } from './i18n';
 import { branchColor, isDraft } from './Smartlog';
 import { Author } from './author';
@@ -11,7 +12,7 @@ const ROW = 58;
 const HEADER = 40;
 const date = (start: number, end: number) => new Intl.DateTimeFormat(getLocale(), { year: 'numeric', month: 'short', day: 'numeric' }).formatRange(new Date(start), new Date(end));
 
-export default function BranchExplorer({ path, offline, status, stack, selected, busy, onSelect, onData, onNewBranch, onSwitch, restoring, onRestore }: {
+export default function BranchExplorer({ path, offline, status, stack, selected, busy, onSelect, onData, onNewBranch, onSwitch, restoring, onRestore, onLogin }: {
   path: string; offline: boolean; status: Status; stack: StackInfo | null; selected: string | null; busy: boolean;
   onSelect: (id: string) => void; onData: (layout: ExplorerLayout | null) => void; onNewBranch: () => void;
   /** 트리 행·레인 이름을 더블클릭: 그 브랜치로 전환. */
@@ -20,6 +21,7 @@ export default function BranchExplorer({ path, offline, status, stack, selected,
   restoring: string | null;
   /** 보관 브랜치 행의 "복원": 전환하지 않고 되살린다. */
   onRestore: (branch: Branch) => void;
+  onLogin: () => void;
 }) {
   const [data, setData] = useState<ExplorerLayout | null>(null);
   const [archived, setArchived] = useState(false);
@@ -129,7 +131,9 @@ export default function BranchExplorer({ path, offline, status, stack, selected,
       <span className="muted small">{t('날짜: 로컬 시간 · ⌘/Ctrl+휠 확대 · 빈 곳을 끌어 이동')}</span>
     </div>
     {loading && <p role="status" className="muted">{t('브랜치 불러오는 중…')}</p>}
-    {error && <p role="alert" className="explorer-error">{error}</p>}
+    {error && <p role="alert" className="explorer-error">{explainError(error)}{' '}{needsLogin(error) && <button className="link" onClick={onLogin}>{t('로그인')}</button>}</p>}
+    {!!data?.remote_error && !error && <p role="status" className="explorer-warning">{t('서버 브랜치를 읽지 못해 이 작업본에 있는 브랜치만 보여 줍니다.')} {explainError(data.remote_error)}{' '}
+      {needsLogin(data.remote_error) && <button className="link" onClick={onLogin}>{t('로그인')}</button>}</p>}
     {!!data?.incomplete.length && <details className="explorer-warning"><summary>{t('일부 브랜치의 기록을 다 읽지 못했습니다 ({count})', { count: data.incomplete.length })}</summary>{data.incomplete.map((s) => <div key={s}>{s}</div>)}</details>}
     <div className="explorer-body">
       <div className="explorer-tree" onWheel={(e) => { if (viewport.current) viewport.current.scrollTop+=e.deltaY; }} aria-label={t('브랜치 트리')}>

@@ -4,6 +4,7 @@ import { useState } from 'react';
 import type { Branch, Graph, GraphRow, Pick, Revision, Segment, StackInfo, Status } from './types';
 import { foldWithBelow, reorderPicks, type FoldRequest } from './stackLogic';
 import { Author, authorHue } from './author';
+import { explainError } from './errors';
 
 /** How a lane segment is drawn: public history, folded history, my stack, uncommitted work. */
 type Line = 'public' | 'dotted' | 'stack' | 'wip' | null;
@@ -502,6 +503,7 @@ function GraphView({ me, status, stack, graph, branches, selected, onSelect, onC
   const width = Math.max(1, ...graph.rows.map((r) => r.width));
   return (
     <>
+      {graph.remote_error && <p className="muted note-line" role="status">{t("서버 브랜치를 읽지 못해 이 작업본에 있는 브랜치만 보여 줍니다.")} {explainError(graph.remote_error)}</p>}
       {graph.incomplete.length > 0 && <p className="muted note-line">{t("일부 브랜치는 끝까지 읽지 못했습니다:")} {graph.incomplete.join(' · ')}</p>}
       <ol className="log graph">
         {graph.rows.map((row) => {

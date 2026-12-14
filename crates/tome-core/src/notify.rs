@@ -102,7 +102,7 @@ impl Repository {
                 // SAFETY: the failed call has ended (End seen); no event uses the context.
                 drop(unsafe { Box::from_raw(context) });
             }
-            return Err(outcome.1);
+            return Err(crate::failure(outcome.0, outcome.1));
         }
         Ok(Subscription { repository: online, context: context as usize, ended: Mutex::new(receiver) })
     }

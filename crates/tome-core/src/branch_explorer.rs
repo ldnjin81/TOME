@@ -44,6 +44,8 @@ pub struct Layout {
     pub width: f64,
     pub root: String,
     pub incomplete: Vec<String>,
+    /// 서버 브랜치를 못 읽은 까닭(연결 안 됨, 로그인 안 됨 등). 이때는 작업본에 있는 것만 담는다.
+    pub remote_error: String,
     /// 이 시각(Unix ms) 이후의 기록만 읽었다. 0이면 전체.
     pub since: u64,
 }
@@ -308,6 +310,7 @@ pub fn layout_with_timezone(
         width: x.max(320.),
         root,
         incomplete: Vec::new(),
+        remote_error: String::new(),
         since: 0,
     }
 }
@@ -336,10 +339,10 @@ impl Repository {
         since: u64,
     ) -> Result<Layout, String> {
         // 보관 브랜치를 숨길 때도 병합 부모로 쓰인 보관 브랜치의 레인을 만들려면 그 정보가 필요하다.
-        let result = self.branch_list(true);
-        if !result.ok() {
-            return Err(result.error);
-        }
+        let (result, remote_error) = self.branches_at_hand(true)?;
+        // 서버가 방금 실패했으면 브랜치마다 다시 묻지 않고 작업본에 있는 기록만 읽는다.
+        let local = Repository { path: self.path.clone(), offline: true, identity: self.identity.clone(), no_block: self.no_block };
+        let reader = if remote_error.is_empty() { self } else { &local };
         let branches = crate::model::branches(&result);
         let mut revisions = Vec::new();
         let mut incomplete = Vec::new();
@@ -351,9 +354,9 @@ impl Repository {
             // 보관 브랜치는 이름→ID가 지워져 이름으로는 기록을 못 읽는다(Lore 0.13). id로는 읽힌다.
             let key = if b.archived { &b.id } else { &b.name };
             let history = if since == 0 {
-                self.history(key, u32::MAX)
+                reader.history(key, u32::MAX)
             } else {
-                self.history_since(key, since)
+                reader.history_since(key, since)
             };
             if !history.ok() {
                 incomplete.push(format!("{}: {}", b.name, history.error));
@@ -364,7 +367,7 @@ impl Repository {
         // 전체 기록을 읽었다면 남은 부모는 지워진 브랜치의 것이라 레인이 없으니 읽지 않는다.
         let boundary = if since == 0 && archived { Vec::new() } else { missing_parents(&revisions) };
         for parent in boundary.into_iter().take(MAX_BOUNDARY_PARENTS) {
-            let found = self.history_from(&parent, 1);
+            let found = reader.history_from(&parent, 1);
             revisions.extend(crate::model::history(&found).into_iter().filter(|r| r.id == parent));
         }
         // local+offline을 모두 고정해 기본 브랜치 조회가 서버에 접속하지 않게 한다.
@@ -392,6 +395,7 @@ impl Repository {
             timezone_offset_minutes,
         );
         out.incomplete = incomplete;
+        out.remote_error = remote_error;
         out.since = since;
         Ok(out)
     }

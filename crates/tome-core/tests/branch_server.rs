@@ -303,3 +303,38 @@ fn server_views_round_trip() {
     ok(w.repo.save_server_view("code", &[]), "replace code with everything");
     assert_eq!(w.repo.server_views().unwrap()[1], ("code".to_string(), vec![]));
 }
+
+/// With the server gone, the branch explorer and the graph still show what the working copy has,
+/// and say why the server's branches are missing.
+#[test]
+fn server_down_keeps_local_branches() {
+    let Some(server) = server() else { return };
+    let w = Work::diverged(&server, "down");
+    let up = w.repo.branch_explorer(false).unwrap();
+    assert_eq!((up.lanes.len(), up.remote_error.as_str()), (2, ""));
+
+    // Point the working copy at a port nobody listens on.
+    let config = w.dir.join(".lore/config.toml");
+    let text = std::fs::read_to_string(&config).unwrap();
+    let dead = text.replace(&server, "lore://127.0.0.1:9");
+    assert_ne!(dead, text, "remote_url not found in {text}");
+    std::fs::write(&config, dead).unwrap();
+
+    let started = std::time::Instant::now();
+    let explorer = w.repo.branch_explorer(false).unwrap();
+    println!("explorer {:?}: {} / {:?}", started.elapsed(), explorer.remote_error, explorer.incomplete);
+    assert!(!explorer.remote_error.is_empty());
+    let mut names: Vec<_> = explorer.lanes.iter().map(|l| l.branch.name.as_str()).collect();
+    names.sort();
+    assert_eq!(names, ["f", "main"]);
+    assert_eq!(explorer.nodes.len(), up.nodes.len());
+
+    let started = std::time::Instant::now();
+    let graph = w.repo.graph(100).unwrap();
+    println!("graph {:?}: {}", started.elapsed(), graph.remote_error);
+    assert!(!graph.remote_error.is_empty());
+    assert_eq!(graph.rows.len(), 3);
+
+    // Callers that must know the server's branches still get the failure.
+    assert!(!w.repo.branches().ok());
+}
