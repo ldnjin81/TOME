@@ -91,13 +91,14 @@ fn login_same_process_clone_push_and_logout() {
     ok(cloned.scan_status());
     ok(cloned.stage(&["hello.txt".into()]));
     ok(cloned.commit("Worker push"));
+    // <profile>/deps or, with Cargo's newer build-dir layout, <profile>/build/<crate>/<hash>/out.
     let exe = std::env::current_exe()
         .unwrap()
-        .parent()
-        .unwrap()
-        .parent()
-        .unwrap()
-        .join("examples/tome-worker");
+        .ancestors()
+        .skip(1)
+        .map(|dir| dir.join("examples/tome-worker"))
+        .find(|path| path.with_extension(std::env::consts::EXE_EXTENSION).exists())
+        .expect("build the examples first (tome-worker)");
     let job = Job {
         op: Op::Push {
             path: copy.to_string_lossy().into(),

@@ -1027,6 +1027,8 @@ impl Repository {
             revision_source: LoreString::from_bytes(source.as_bytes()),
             revision_target: LoreString::from_bytes(target.as_bytes()),
             paths: Default::default(),
+            // Lore 0.16: per-file patches are only wanted from file_diff below.
+            ..Default::default()
         };
         call(interface::lore_revision_diff_async, &self.globals(), &args)
     }
@@ -1034,7 +1036,7 @@ impl Repository {
     /// The files `revision` changed against its parent (Lore's revision info with the delta;
     /// it works for a first revision too, where a diff has no source to start from).
     pub fn changes(&self, revision: &str) -> CallResult {
-        let args = lore::revision::LoreRevisionInfoArgs { revision: LoreString::from_bytes(revision.as_bytes()), delta: 1, metadata: 0 };
+        let args = lore::revision::LoreRevisionInfoArgs { revision: LoreString::from_bytes(revision.as_bytes()), delta: 1, metadata: 0, ..Default::default() };
         call(interface::lore_revision_info_async, &self.globals(), &args)
     }
 

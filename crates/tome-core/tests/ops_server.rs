@@ -22,8 +22,15 @@ fn ok(result: CallResult, what: &str) -> CallResult {
 
 /// The example program `tome-worker`, built next to the tests.
 fn worker() -> PathBuf {
-    let deps = std::env::current_exe().unwrap().parent().unwrap().to_path_buf();
-    deps.parent().unwrap().join("examples").join(if cfg!(windows) { "tome-worker.exe" } else { "tome-worker" })
+    // The test runs from <profile>/deps, or with Cargo's newer build-dir layout from
+    // <profile>/build/<crate>/<hash>/out; the examples are in <profile>/examples either way.
+    let name = if cfg!(windows) { "tome-worker.exe" } else { "tome-worker" };
+    let exe = std::env::current_exe().unwrap();
+    exe.ancestors()
+        .skip(1)
+        .map(|dir| dir.join("examples").join(name))
+        .find(|path| path.exists())
+        .unwrap_or_else(|| exe.parent().unwrap().parent().unwrap().join("examples").join(name))
 }
 
 fn start(job: &Job) -> Child {

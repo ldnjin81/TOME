@@ -163,9 +163,28 @@ fn login_for_url(url: &str) -> Option<(String, String)> {
 /// What Lore says about the login for the working copy at `path`, resolving the auth endpoint
 /// from the repository itself: `None` when the server has no authentication.
 fn local_user(path: &str) -> Result<Option<CallResult>, String> {
-    let info = call(
+    let info = local_user_info(repository_globals(path));
+    if info.ok() {
+        Ok(Some(info))
+    } else if no_authentication(&info) {
+        Ok(None)
+    } else if info.status == NOT_AUTHENTICATED || info.error.contains("Not authenticated") {
+        // Lore 0.15 answers a logged-out working copy with NotAuthenticated instead of an empty
+        // listing: the server wants a login and there is none. Lore 0.16 answers the same offline
+        // when the server has no authentication at all, so ask the server once to tell them apart.
+        if !server_requires_login(path) {
+            return Ok(None);
+        }
+        Ok(Some(CallResult { events: Vec::new(), status: 0, error: String::new() }))
+    } else {
+        Err(info.error)
+    }
+}
+
+fn local_user_info(globals: LoreGlobalArgs) -> CallResult {
+    call(
         interface::lore_auth_local_user_info_async,
-        &repository_globals(path),
+        &globals,
         &lore::auth::LoreAuthLocalUserInfoArgs {
             auth_endpoint: LoreString::default(),
             user_ids: Default::default(),
@@ -173,18 +192,32 @@ fn local_user(path: &str) -> Result<Option<CallResult>, String> {
             with_access_token: 0,
             with_claims: 0,
         },
-    );
-    if info.ok() {
-        Ok(Some(info))
-    } else if info.error.contains("No authentication configured") {
-        Ok(None)
-    } else if info.status == NOT_AUTHENTICATED || info.error.contains("Not authenticated") {
-        // Lore 0.15 answers a logged-out working copy with NotAuthenticated instead of an empty
-        // listing: the server wants a login and there is none.
-        Ok(Some(CallResult { events: Vec::new(), status: 0, error: String::new() }))
-    } else {
-        Err(info.error)
+    )
+}
+
+fn no_authentication(info: &CallResult) -> bool {
+    info.error.contains("No authentication configured")
+}
+
+/// Whether the server of the working copy at `path` wants a login, asked online once per working
+/// copy and remembered (a server does not drop or add authentication while TOME runs). When the
+/// server cannot be reached the answer is "yes" and is asked again next time.
+fn server_requires_login(path: &str) -> bool {
+    static KNOWN: OnceLock<Mutex<BTreeMap<String, bool>>> = OnceLock::new();
+    let known = KNOWN.get_or_init(Default::default);
+    if let Some(&requires) = known.lock().unwrap().get(path) {
+        return requires;
     }
+    let online = local_user_info(LoreGlobalArgs { offline: 0, ..repository_globals(path) });
+    let requires = if no_authentication(&online) {
+        false
+    } else if online.ok() || online.status == NOT_AUTHENTICATED || online.error.contains("Not authenticated") {
+        true
+    } else {
+        return true;
+    };
+    known.lock().unwrap().insert(path.to_string(), requires);
+    requires
 }
 
 pub fn state(path: &str, url: &str) -> AuthState {
