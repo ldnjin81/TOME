@@ -27,6 +27,7 @@ const RULES: [RegExp, () => string][] = [
   [/Branch has diverged|Branch history is divergent/i, () => t("서버에 새 리비전이 있어 push할 수 없습니다. Smartlog의 내 스택에서 restack(위로 옮기기)하거나 병합해서 받은 뒤 다시 push하세요.")],
   [/\bBranchAdvanced\b|latest revision has moved on/i, () => t("서버의 브랜치가 그사이 앞서 나갔습니다. 동기화해서 새 리비전을 받은 뒤 다시 push하세요.")],
   [/\bOversized\b|name is too long/i, () => t("이름이나 크기가 Lore의 한도를 넘었습니다. 더 짧은 이름을 쓰세요.")],
+  [/^Cancelled$|operation was cancelled/i, () => t("읽기를 취소했습니다. 새로고침하면 다시 읽습니다.")],
   [/\bWouldBlock\b|in use by another command or process/i, () => t("다른 프로그램(다른 TOME 창이나 명령줄)이 이 작업본을 쓰는 중입니다. 잠시 뒤 다시 하세요.")],
   [/\bNotSupported\b|from a newer version/i, () => t("더 새 Lore가 만든 데이터라 이 TOME으로는 다룰 수 없습니다. TOME을 업데이트하세요.")],
   [/\bSlowDown\b|Slow down/, () => t("서버가 바빠서 요청을 미뤘습니다. 잠시 뒤 다시 하세요.")],

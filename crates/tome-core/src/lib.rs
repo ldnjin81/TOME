@@ -241,11 +241,47 @@ pub struct Repository {
     /// Fail at once with WouldBlock (Lore 0.15 `--no-block`) instead of waiting while another
     /// command or process uses the working copy. For background refreshes that may skip a turn.
     pub no_block: bool,
+    /// A Lore cancel token's id (`CancelToken::id`, Lore 0.16), 0 for none: cancelling the token
+    /// stops the calls made with it (a call that has not started yet ends at once as cancelled).
+    pub cancel: u32,
+}
+
+/// A Lore cancel token (Lore 0.16 `lore_cancel_token_create`), destroyed when dropped. Put its
+/// id in [`Repository::cancel`]; [`CancelToken::cancel`] may be called from any thread.
+pub struct CancelToken(u32);
+
+impl CancelToken {
+    pub fn new() -> Self {
+        CancelToken(unsafe { interface::raw::lore_cancel_token_create() })
+    }
+    pub fn id(&self) -> u32 {
+        self.0
+    }
+    pub fn cancel(&self) {
+        unsafe { interface::raw::lore_cancel(self.0) }
+    }
+}
+
+impl Default for CancelToken {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl Drop for CancelToken {
+    fn drop(&mut self) {
+        unsafe { interface::raw::lore_cancel_token_destroy(self.0) }
+    }
+}
+
+/// Whether a call ended because its cancel token was cancelled.
+pub fn cancelled(result: &CallResult) -> bool {
+    result.status == interface::LORE_ERROR_CODE_CANCELLED as i32
 }
 
 impl Repository {
     pub fn open(path: impl Into<String>) -> Self {
-        Repository { path: path.into(), offline: false, identity: String::new(), no_block: false }
+        Repository { path: path.into(), offline: false, identity: String::new(), no_block: false, cancel: 0 }
     }
 
     pub(crate) fn globals(&self) -> LoreGlobalArgs {
@@ -256,6 +292,7 @@ impl Repository {
             offline: self.offline as u8,
             no_block: self.no_block as u8,
             identity: LoreString::from_bytes(auth::identity_for_path(&self.path, &self.identity, !self.offline).as_bytes()),
+            cancel_token: self.cancel,
             ..Default::default()
         }
     }
@@ -589,10 +626,10 @@ impl Repository {
         let (branches, remote_error) = self.branches_at_hand(false)?;
         // The server just failed: do not ask it again for every branch.
         let server_failed = !remote_error.is_empty();
-        let local = Repository { path: self.path.clone(), offline: true, identity: self.identity.clone(), no_block: self.no_block };
+        let local = Repository { path: self.path.clone(), offline: true, identity: self.identity.clone(), no_block: self.no_block, cancel: self.cancel };
         let reader = if server_failed { &local } else { self };
         let ask_again = reader.offline && !server_failed;
-        let online = Repository { path: self.path.clone(), offline: false, identity: self.identity.clone(), no_block: false };
+        let online = Repository { path: self.path.clone(), offline: false, identity: self.identity.clone(), no_block: false, cancel: self.cancel };
         let mut revisions = Vec::new();
         let mut incomplete = Vec::new();
         for branch in model::branches(&branches).into_iter().filter(|b| !b.archived) {
@@ -1043,14 +1080,21 @@ impl Repository {
     /// Unified diffs of `paths` from `source` to `target` (an empty target: the working files).
     /// A binary file gives a "Binary files differ" marker instead of text.
     pub fn file_diff(&self, paths: &[String], source: &str, target: &str, context_lines: u32) -> CallResult {
+        self.file_diff_with(paths, source, target, context_lines, false)
+    }
+
+    /// `file_diff`, optionally leaving out whitespace-only changes: spaces at line ends and
+    /// changes in the amount of spaces inside a line (Lore's `--ignore-space-at-eol` and
+    /// `--ignore-space-change`).
+    pub fn file_diff_with(&self, paths: &[String], source: &str, target: &str, context_lines: u32, ignore_whitespace: bool) -> CallResult {
         let args = lore::file::LoreFileDiffArgs {
             paths: strings(paths),
             source_revision: LoreString::from_bytes(source.as_bytes()),
             target_revision: LoreString::from_bytes(target.as_bytes()),
             diff3: 0,
             context_lines,
-            ignore_whitespace_eol: 0,
-            ignore_whitespace_inline: 0,
+            ignore_whitespace_eol: ignore_whitespace as u8,
+            ignore_whitespace_inline: ignore_whitespace as u8,
         };
         call(interface::lore_file_diff_async, &self.globals(), &args)
     }

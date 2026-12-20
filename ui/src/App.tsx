@@ -2,13 +2,15 @@ import { t, setLanguage, useLanguage, getLocale } from './i18n';
 import Rail from './Rail';
 import Compose from './Compose';
 import { RevertDialog } from './RevertDialog';
+import { BlockedDialog, blockedByLocalChanges } from './BlockedDialog';
+import ReadsPanel from './ReadsPanel';
 import { fileKind } from './fileKind';
 import Palette, { type PaletteItem } from './Palette';
 import { BranchMenu, RepoMenu } from './HeadMenus';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
-import type { Asset, AssetPreview, RestackOutcome, RestackPlan, StackInfo, JobEvent, JobOp, JobProgress, LoreNotification, AuthState, BranchState, Restored, DiffFile, FilePatch, Resolution, RevisionChanges, Branch, Done, Graph, Lock, Overview, Revision, Settings, Status, Tool, ToolContext, ToolOutput, ToolSelection, ToolSet, ViewChange } from './types';
+import type { Asset, AssetPreview, ChangedFile, RestackOutcome, RestackPlan, StackInfo, JobEvent, JobOp, JobProgress, LoreNotification, AuthState, BranchState, Restored, DiffFile, FilePatch, Resolution, RevisionChanges, Branch, Done, Graph, Lock, Overview, Revision, Settings, Status, Tool, ToolContext, ToolOutput, ToolSelection, ToolSet, ViewChange } from './types';
 import { ContextMenu, OutputPanel, RunDialog, ToolManager, ToolMenu, toolsFor, type ToolEntry } from './Tools';
 import Changes from './Changes';
 import Updater from './Updater';
@@ -98,7 +100,9 @@ export default function App() {
   /** "f → main" for the merge this window started; a merge found on open shows its revision. */
   const [mergeLabel, setMergeLabel] = useState('');
   const [changes, setChanges] = useState<{ id: string; data: RevisionChanges | null; error: string } | null>(null);
-  const [diff, setDiff] = useState<{ title: string; files: DiffFile[]; patches: FilePatch[]; initial: string; note?: string } | null>(null);
+  /** A sync or switch that local changes blocked: the files and how to run it again. */
+  const [blocked, setBlocked] = useState<{ action: string; files: ChangedFile[]; retry: () => void } | null>(null);
+  const [diff, setDiff] = useState<{ title: string; files: DiffFile[]; patches: FilePatch[]; initial: string; note?: string; reload?: (ignoreWhitespace: boolean) => Promise<FilePatch[]> } | null>(null);
   const [view, setView] = useState<{ lines: string[]; result: ViewChange | null } | null>(null);
   /** 툴바 View 알약에 보이는 현재 작업본의 `.lore/view` 규칙(못 읽었으면 null). */
   const [viewLines, setViewLines] = useState<string[] | null>(null);
@@ -117,7 +121,8 @@ export default function App() {
   }
 
   /** Runs a command that returns a Done<T>; shows its Lore commands and any error. */
-  async function run<T>(command: string, args: Record<string, unknown>, apply: (value: T) => void): Promise<boolean> {
+  /** `blocked`: a sync or switch; when local changes refuse it, show them instead of the error. */
+  async function run<T>(command: string, args: Record<string, unknown>, apply: (value: T) => void, blocked?: { action: string; retry: () => void }): Promise<boolean> {
     setBusy(true);
     setError('');
     try {
@@ -126,11 +131,19 @@ export default function App() {
       setCommands(done.commands);
       return true;
     } catch (e) {
-      setError(String(e));
+      if (blocked && blockedByLocalChanges(String(e))) void showBlocked(blocked.action, blocked.retry);
+      else setError(String(e));
       return false;
     } finally {
       setBusy(false);
     }
+  }
+
+  /** Lists the local changes that blocked `action` (Lore Desktop 0.15.1), with a reset-and-retry. */
+  async function showBlocked(action: string, retry: () => void) {
+    const done = await invoke<Done<Status>>('working_status', { path: path.trim(), offline: true }).catch(() => null);
+    if (done) setStatus(done.value);
+    setBlocked({ action, files: done?.value.files ?? [], retry });
   }
 
   async function open(target = path, readOffline = offline, base = settings) {
@@ -253,6 +266,8 @@ export default function App() {
         else if (ok) {
           addToast(t("{p0} 완료", { p0: label }), 'push');
           then();
+        } else if (op.op === 'sync' && blockedByLocalChanges(message)) {
+          void showBlocked(label, () => syncJob());
         } else if (/diverged/i.test(message)) {
           setError(t("{p0} 실패: 서버에 새 리비전이 있습니다. Smartlog의 내 스택에서 restack(위로 옮기기)하거나 병합해서 받은 뒤 다시 push하세요.", { p0: label }));
           void loadStack();
@@ -474,12 +489,13 @@ export default function App() {
 
   /** Moves the working copy to `revision` (any branch). */
   async function syncTo(revision: Revision) {
+    const blocked = { action: t("r{p0}(으)로 동기화", { p0: String(revision.number) }), retry: () => void syncTo(revision) };
     await run<Status>('sync_to_revision', { revision: revision.id, offline }, (next) => {
       void refreshHistory(next);
       addToast(next.branch_name !== status?.branch_name
         ? t("{p0}의 r{p1}(으)로 동기화했습니다. 최신으로 돌아가려면 받기를 누르세요.", { p0: next.branch_name, p1: String(next.revision_number) })
         : t("r{p0}(으)로 동기화했습니다. 최신으로 돌아가려면 받기를 누르세요.", { p0: String(next.revision_number) }), 'info');
-    });
+    }, blocked);
   }
 
   function showTab(next: Tab) {
@@ -568,7 +584,7 @@ export default function App() {
   }
 
   async function switchTo(name: string) {
-    await run<BranchState>('switch_branch', { name }, () => void afterBranchChange());
+    await run<BranchState>('switch_branch', { name }, () => void afterBranchChange(), { action: t("{name}(으)로 전환", { name }), retry: () => void switchTo(name) });
   }
 
   /** 브랜치 탐색기에서 더블클릭한 브랜치로 전환한다(브랜치 목록의 "전환"과 같은 경로). 보관 브랜치는 복원한 뒤 전환한다. */
@@ -652,8 +668,9 @@ export default function App() {
 
   async function showWorkingDiff(file: string) {
     try {
-      const patches = await invoke<FilePatch[]>('working_patches', { path: path.trim(), files: [file] });
-      setDiff({ title: t("미커밋 변경"), files: [{ path: file, action: 'modify', directory: false }], patches, initial: file });
+      const load = (ignoreWhitespace: boolean) => invoke<FilePatch[]>('working_patches', { path: path.trim(), files: [file], ignoreWhitespace });
+      const patches = await load(localStorage.getItem('tome.diff.ignoreWhitespace') === '1');
+      setDiff({ title: t("미커밋 변경"), files: [{ path: file, action: 'modify', directory: false }], patches, initial: file, reload: load });
     } catch (e) {
       setError(String(e));
     }
@@ -1154,6 +1171,26 @@ export default function App() {
       )}
 
       {diff && <DiffDialog {...diff} onClose={() => setDiff(null)} />}
+      {blocked && (
+        <BlockedDialog
+          action={blocked.action}
+          files={blocked.files}
+          busy={busy}
+          onReset={async (paths) => {
+            try {
+              const done = await invoke<Done<Status>>('reset_local_changes', { path: path.trim(), paths });
+              setStatus(done.value);
+              setCommands(done.commands);
+              const retry = blocked.retry;
+              setTimeout(retry, 0);
+              return '';
+            } catch (e) {
+              return String(e);
+            }
+          }}
+          onClose={() => setBlocked(null)}
+        />
+      )}
 
       {foldReq && status && (
         <FoldDialog
@@ -1222,6 +1259,7 @@ export default function App() {
       {palette && <Palette items={paletteItems()} onClose={() => setPalette(false)} />}
       <Toasts toasts={toasts} onDone={(id) => setToasts((list) => list.filter((t) => t.id !== id))} />
 
+      <ReadsPanel />
       {job && <JobPanel label={job.label} progress={job.progress} cancelling={job.cancelling} onCancel={cancelJob} />}
 
       {toolRun && <OutputPanel {...toolRun} onClose={() => setToolRun(null)} />}

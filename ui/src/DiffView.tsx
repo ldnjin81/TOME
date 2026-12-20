@@ -16,6 +16,29 @@ export function countLines(patch: string) {
   return { add, del };
 }
 
+const WHITESPACE_KEY = 'tome.diff.ignoreWhitespace';
+
+/** Whether diffs leave out whitespace-only changes (Lore 0.16 --ignore-space-*), kept between runs. */
+export function useIgnoreWhitespace(): [boolean, (on: boolean) => void] {
+  const [on, setOn] = useState(() => localStorage.getItem(WHITESPACE_KEY) === '1');
+  return [
+    on,
+    (next: boolean) => {
+      localStorage.setItem(WHITESPACE_KEY, next ? '1' : '0');
+      setOn(next);
+    },
+  ];
+}
+
+/** The "ignore whitespace" switch above a diff. */
+export function WhitespaceToggle({ on, onChange }: { on: boolean; onChange: (on: boolean) => void }) {
+  return (
+    <label className="ws-toggle" title={t("줄 끝 공백과 공백 개수만 바뀐 줄은 변경으로 보지 않습니다.")}>
+      <input type="checkbox" checked={on} onChange={(e) => onChange(e.target.checked)} /> {t("공백 무시")}
+    </label>
+  );
+}
+
 /** One file's unified diff, lines colored by kind. */
 export function PatchView({ patch }: { patch: FilePatch | undefined }) {
   if (!patch) return <p className="muted diff-note">{t("이 파일의 diff를 불러오지 않았습니다.")}</p>;
@@ -37,17 +60,24 @@ export function PatchView({ patch }: { patch: FilePatch | undefined }) {
 }
 
 /** A dialog with a file list and the selected file's diff. */
-export function DiffDialog({ title, files, patches, initial, note, onClose }: { title: string; files: DiffFile[]; patches: FilePatch[]; initial: string; note?: string; onClose: () => void }) {
+export function DiffDialog({ title, files, patches: first, initial, note, reload, onClose }: { title: string; files: DiffFile[]; patches: FilePatch[]; initial: string; note?: string; reload?: (ignoreWhitespace: boolean) => Promise<FilePatch[]>; onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [path, setPath] = useState(initial);
+  const [patches, setPatches] = useState(first);
+  const [ignoreWhitespace, setIgnoreWhitespace] = useIgnoreWhitespace();
   useEffect(() => {
     dialog.current?.showModal();
   }, []);
+  const toggleWhitespace = (on: boolean) => {
+    setIgnoreWhitespace(on);
+    reload?.(on).then(setPatches, () => {});
+  };
   const byPath = new Map(patches.map((p) => [p.path, p]));
   return (
     <dialog ref={dialog} className="diff-dialog" onClose={onClose} aria-labelledby="diff-title">
       <header className="diff-head">
         <h2 id="diff-title">{title}</h2>
+        {reload && <WhitespaceToggle on={ignoreWhitespace} onChange={toggleWhitespace} />}
         <button className="ghost" onClick={() => dialog.current?.close()}>
           {t("닫기")}
         </button>

@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { explainError } from './errors';
 import { invoke } from '@tauri-apps/api/core';
 import type { Done, FileAudit, FilePatch, FileRevision } from './types';
-import { PatchView, countLines } from './DiffView';
+import { PatchView, WhitespaceToggle, countLines, useIgnoreWhitespace } from './DiffView';
 import { Author } from './author';
 
 function formatSize(bytes: number) {
@@ -24,6 +24,7 @@ export default function FileHistory({ path, file, offline, me, onClose, onComman
   const [selected, setSelected] = useState<string | null>(null);
   const [patches, setPatches] = useState<Record<string, FilePatch | null | 'loading'>>({});
   const [view, setView] = useState<'change' | 'audit'>('change');
+  const [ignoreWhitespace, setIgnoreWhitespace] = useIgnoreWhitespace();
   const [audit, setAudit] = useState<FileAudit | null | 'loading'>(null);
   const [auditError, setAuditError] = useState('');
 
@@ -62,11 +63,11 @@ export default function FileHistory({ path, file, offline, me, onClose, onComman
     if (!entry || patches[entry.revision.id] !== undefined) return;
     const id = entry.revision.id;
     setPatches((p) => ({ ...p, [id]: 'loading' }));
-    invoke<FilePatch | null>('file_patch', { path, file: entry.path, revision: id, parent: entry.revision.parents[0] ?? '', offline }).then(
+    invoke<FilePatch | null>('file_patch', { path, file: entry.path, revision: id, parent: entry.revision.parents[0] ?? '', offline, ignoreWhitespace }).then(
       (patch) => setPatches((p) => ({ ...p, [id]: patch })),
       () => setPatches((p) => ({ ...p, [id]: null })),
     );
-  }, [entry, patches, path, offline]);
+  }, [entry, patches, path, offline, ignoreWhitespace]);
 
   const patch = entry ? patches[entry.revision.id] : undefined;
   return (
@@ -135,7 +136,14 @@ export default function FileHistory({ path, file, offline, me, onClose, onComman
             )}
             {view === 'change' && entry && (
               <p className="mono diff-path">
-                r{entry.revision.number} · {entry.path}
+                r{entry.revision.number} · {entry.path}{' '}
+                <WhitespaceToggle
+                  on={ignoreWhitespace}
+                  onChange={(on) => {
+                    setIgnoreWhitespace(on);
+                    setPatches({});
+                  }}
+                />
               </p>
             )}
             {view === 'change' && patch === 'loading' && <p className="muted diff-note">{t("불러오는 중…")}</p>}

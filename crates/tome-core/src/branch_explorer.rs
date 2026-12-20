@@ -341,7 +341,7 @@ impl Repository {
         // 보관 브랜치를 숨길 때도 병합 부모로 쓰인 보관 브랜치의 레인을 만들려면 그 정보가 필요하다.
         let (result, remote_error) = self.branches_at_hand(true)?;
         // 서버가 방금 실패했으면 브랜치마다 다시 묻지 않고 작업본에 있는 기록만 읽는다.
-        let local = Repository { path: self.path.clone(), offline: true, identity: self.identity.clone(), no_block: self.no_block };
+        let local = Repository { path: self.path.clone(), offline: true, identity: self.identity.clone(), no_block: self.no_block, cancel: self.cancel };
         let reader = if remote_error.is_empty() { self } else { &local };
         let branches = crate::model::branches(&result);
         let mut revisions = Vec::new();

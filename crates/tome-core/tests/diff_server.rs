@@ -107,5 +107,16 @@ fn revision_and_working_diffs() {
     let working = model::patches(&ok(repo.file_diff(&["notes.txt".to_string()], &current, "", 3), "working diff"));
     assert!(working.iter().any(|p| p.patch.contains("+five")), "{working:?}");
 
+    // Whitespace-only edits (Lore 0.16 --ignore-space-*): shown by default, left out on request.
+    std::fs::write(dir.join("notes.txt"), "one  \nTWO\nthree\nfour\n").unwrap();
+    let spaced = model::patches(&ok(repo.file_diff_with(&["notes.txt".to_string()], &current, "", 3, false), "whitespace diff"));
+    assert!(spaced.iter().any(|p| p.patch.contains("+one  ")), "{spaced:?}");
+    let ignored = model::patches(&ok(repo.file_diff_with(&["notes.txt".to_string()], &current, "", 3, true), "whitespace ignored"));
+    assert!(!ignored.iter().any(|p| p.patch.lines().any(|l| l.starts_with("+one") || l.starts_with("-one"))), "{ignored:?}");
+
+    // Putting a file back as the current revision has it (the reset a blocked sync offers).
+    assert!(ok(repo.reset_files(&["notes.txt".to_string()]), "reset").ok());
+    assert_eq!(std::fs::read_to_string(dir.join("notes.txt")).unwrap(), "one\nTWO\nthree\nfour\n");
+
     std::fs::remove_dir_all(&dir).ok();
 }

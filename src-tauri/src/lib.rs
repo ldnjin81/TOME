@@ -8,7 +8,7 @@ use tauri::{Emitter, Manager};
 use tome_core::model::{self, Branch, Lock, RemoteRepository, Revision, Status};
 use tome_core::view::ViewChange;
 use tome_core::tools::{self, Selection, Tool};
-use tome_core::{CallResult, Repository, Resolution, restack};
+use tome_core::{CallResult, CancelToken, Repository, Resolution, restack};
 
 /// A repository opened in the window: its working copy, branches and history.
 #[derive(Serialize)]
@@ -119,6 +119,20 @@ async fn stage_files(path: String, paths: Vec<String>, stage: bool) -> Result<Do
         checked(if stage { repository.stage(&paths) } else { repository.unstage(&paths) })?;
         let verb = if stage { "stage" } else { "unstage" };
         Ok(Done { value: scanned_status(&repository)?, commands: vec![format!("lore {verb} {}", args(&paths))] })
+    })
+    .await
+}
+
+/// Puts `paths` back as the current revision has them (local edits are lost), so a sync or
+/// branch switch that local changes blocked can run (Lore Desktop 0.15.1's reset option).
+#[tauri::command]
+async fn reset_local_changes(path: String, paths: Vec<String>) -> Result<Done<Status>, String> {
+    blocking(move || {
+        let repository = repository(&path, true);
+        if !paths.is_empty() {
+            checked(repository.reset_files(&paths)).map_err(explain)?;
+        }
+        Ok(Done { value: scanned_status(&repository)?, commands: vec![format!("lore file reset {}", args(&paths))] })
     })
     .await
 }
@@ -557,9 +571,9 @@ async fn restore_branch(path: String, id: String, name: String, revision: Option
 /// leaves a merge in progress (status.merging) with the conflicted files to settle.
 /// What merging `from` into the current branch would bring in and conflict on, as a dry run.
 #[tauri::command]
-async fn merge_preview(path: String, from: String) -> Result<model::MergePreview, String> {
-    blocking(move || {
-        let repo = repository(&path, false);
+async fn merge_preview(app: tauri::AppHandle, path: String, from: String) -> Result<model::MergePreview, String> {
+    let detail = from.clone();
+    tracked_read(&app, "merge_preview", &detail, &path, false, move |repo| {
         let mut preview = model::merge_preview(&checked(repo.merge_preview(&from)).map_err(explain)?);
         preview.mark_unmergeable(repo.unmergeable_types());
         Ok(preview)
@@ -679,21 +693,69 @@ async fn fold_drafts(path: String, fold: restack::Fold) -> Result<Done<RestackOu
 
 /// Every branch's revisions laid out in lanes (the Smartlog's full view).
 #[tauri::command]
-async fn graph(path: String, offline: bool) -> Result<Done<tome_core::Graph>, String> {
-    blocking(move || {
-        let graph = repository(&path, offline).graph(300)?;
+async fn graph(app: tauri::AppHandle, path: String, offline: bool) -> Result<Done<tome_core::Graph>, String> {
+    tracked_read(&app, "graph", "", &path, offline, move |repository| {
+        let graph = repository.graph(300)?;
         let flag = if offline { " --offline" } else { "" };
         Ok(Done { value: graph, commands: vec![format!("lore branch list{flag}"), format!("lore history 300 --branch <each>{flag}")] })
     })
     .await
 }
 
+/// Long reads the window names, times and can cancel (Lore 0.16 cancel tokens, as Lore Desktop
+/// 0.15.1 shows its own long reads). Each has a token; `cancel_read` cancels it.
+#[derive(Default)]
+struct Reads {
+    next: std::sync::atomic::AtomicU64,
+    running: std::sync::Mutex<std::collections::HashMap<u64, (std::sync::Arc<CancelToken>, bool)>>,
+}
+
+/// `lore-read`: a long read started (`done` false) or ended. `kind` names it for the window.
+#[derive(Serialize, Clone)]
+struct ReadEvent {
+    id: u64,
+    kind: String,
+    detail: String,
+    started: u64,
+    done: bool,
+    cancelled: bool,
+}
+
+/// Runs `work` on the repository at `path` with calls that take a fresh cancel token, and tells
+/// the window when it starts and ends. A cancelled read fails with "Cancelled", whatever part of
+/// it had finished.
+async fn tracked_read<T: Send + 'static>(app: &tauri::AppHandle, kind: &str, detail: &str, path: &str, offline: bool, work: impl FnOnce(&Repository) -> Result<T, String> + Send + 'static) -> Result<T, String> {
+    let token = std::sync::Arc::new(CancelToken::new());
+    let reads = app.state::<Reads>();
+    let id = reads.next.fetch_add(1, std::sync::atomic::Ordering::Relaxed) + 1;
+    reads.running.lock().unwrap().insert(id, (token.clone(), false));
+    let started = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis() as u64).unwrap_or(0);
+    let event = |done: bool, cancelled: bool| ReadEvent { id, kind: kind.into(), detail: detail.into(), started, done, cancelled };
+    let _ = app.emit("lore-read", event(false, false));
+    let mut repository = repository(path, offline);
+    repository.cancel = token.id();
+    let result = blocking(move || work(&repository)).await;
+    let cancelled = app.state::<Reads>().running.lock().unwrap().remove(&id).is_some_and(|(_, cancelled)| cancelled);
+    let _ = app.emit("lore-read", event(true, cancelled));
+    if cancelled { Err("Cancelled".into()) } else { result }
+}
+
+/// Cancels the long read `id` (see [`tracked_read`]); a read that already ended is left alone.
+#[tauri::command]
+fn cancel_read(app: tauri::AppHandle, id: u64) {
+    if let Some((token, cancelled)) = app.state::<Reads>().running.lock().unwrap().get_mut(&id) {
+        *cancelled = true;
+        token.cancel();
+    }
+}
+
 /// 모든 브랜치의 트리와 가로 시간축을 계산한다. `days`가 있으면 최근 그 일수의 기록만 읽는다.
 #[tauri::command]
-async fn branch_explorer(path: String, offline: bool, archived: bool, timezone_offset_minutes: i32, days: Option<u32>) -> Result<tome_core::branch_explorer::Layout, String> {
+async fn branch_explorer(app: tauri::AppHandle, path: String, offline: bool, archived: bool, timezone_offset_minutes: i32, days: Option<u32>) -> Result<tome_core::branch_explorer::Layout, String> {
     let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis() as u64).unwrap_or(0);
     let since = tome_core::branch_explorer::since_days(now, days);
-    blocking(move || repository(&path, offline).branch_explorer_since(archived, timezone_offset_minutes, since)).await
+    let kind = if offline { "branch_explorer_local" } else { "branch_explorer" };
+    tracked_read(&app, kind, "", &path, offline, move |repository| repository.branch_explorer_since(archived, timezone_offset_minutes, since)).await
 }
 
 /// 작업본 안의 중첩 저장소 중 `paths`가 놓인 것의 루트(작업본 기준 상대 경로).
@@ -712,9 +774,8 @@ struct RevisionChanges {
 }
 
 #[tauri::command]
-async fn revision_changes(path: String, revision: String, parent: String, offline: bool) -> Result<RevisionChanges, String> {
-    blocking(move || {
-        let repository = repository(&path, offline);
+async fn revision_changes(app: tauri::AppHandle, path: String, revision: String, parent: String, offline: bool) -> Result<RevisionChanges, String> {
+    tracked_read(&app, "revision_changes", "", &path, offline, move |repository| {
         let files: Vec<model::DiffFile> = model::delta_files(&checked(repository.changes(&revision))?).into_iter().filter(|f| !f.directory && f.action != "keep").collect();
         if parent.is_empty() {
             return Ok(RevisionChanges { files, patches: Vec::new(), first_revision: true });
@@ -729,9 +790,10 @@ async fn revision_changes(path: String, revision: String, parent: String, offlin
 
 /// The revisions that changed `file`, newest first (asks the server unless offline).
 #[tauri::command]
-async fn file_history(path: String, file: String, offline: bool) -> Result<Done<Vec<model::FileRevision>>, String> {
-    blocking(move || {
-        let history = repository(&path, offline).file_history(&file, 200)?;
+async fn file_history(app: tauri::AppHandle, path: String, file: String, offline: bool) -> Result<Done<Vec<model::FileRevision>>, String> {
+    let detail = file.clone();
+    tracked_read(&app, "file_history", &detail, &path, offline, move |repository| {
+        let history = repository.file_history(&file, 200)?;
         Ok(Done { value: history, commands: vec![format!("lore file history {}", arg(&file))] })
     })
     .await
@@ -739,9 +801,10 @@ async fn file_history(path: String, file: String, offline: bool) -> Result<Done<
 
 /// Which revision last changed each line of `file` as it is on disk (`lore file audit`).
 #[tauri::command]
-async fn file_audit(path: String, file: String, offline: bool) -> Result<Done<model::FileAudit>, String> {
-    blocking(move || {
-        let audit = repository(&path, offline).file_audit(&file)?;
+async fn file_audit(app: tauri::AppHandle, path: String, file: String, offline: bool) -> Result<Done<model::FileAudit>, String> {
+    let detail = file.clone();
+    tracked_read(&app, "file_audit", &detail, &path, offline, move |repository| {
+        let audit = repository.file_audit(&file)?;
         Ok(Done { value: audit, commands: vec![format!("lore file audit {}", arg(&file))] })
     })
     .await
@@ -749,12 +812,12 @@ async fn file_audit(path: String, file: String, offline: bool) -> Result<Done<mo
 
 /// One file's change in `revision` against `parent` (empty for a first revision: no diff).
 #[tauri::command]
-async fn file_patch(path: String, file: String, revision: String, parent: String, offline: bool) -> Result<Option<model::FilePatch>, String> {
+async fn file_patch(path: String, file: String, revision: String, parent: String, offline: bool, ignore_whitespace: Option<bool>) -> Result<Option<model::FilePatch>, String> {
     blocking(move || {
         if parent.is_empty() {
             return Ok(None);
         }
-        let result = checked(repository(&path, offline).file_diff(&[file.clone()], &parent, &revision, 3))?;
+        let result = checked(repository(&path, offline).file_diff_with(&[file.clone()], &parent, &revision, 3, ignore_whitespace.unwrap_or(false)))?;
         Ok(model::patches(&result).into_iter().next())
     })
     .await
@@ -762,11 +825,11 @@ async fn file_patch(path: String, file: String, revision: String, parent: String
 
 /// The working copy's edits to `files` against the current revision.
 #[tauri::command]
-async fn working_patches(path: String, files: Vec<String>) -> Result<Vec<model::FilePatch>, String> {
+async fn working_patches(path: String, files: Vec<String>, ignore_whitespace: Option<bool>) -> Result<Vec<model::FilePatch>, String> {
     blocking(move || {
         let repository = repository(&path, true);
         let status = model::status(&checked(repository.status())?).ok_or("status returned nothing")?;
-        Ok(model::patches(&checked(repository.file_diff(&files, &status.revision, "", 3))?))
+        Ok(model::patches(&checked(repository.file_diff_with(&files, &status.revision, "", 3, ignore_whitespace.unwrap_or(false)))?))
     })
     .await
 }
@@ -1134,6 +1197,7 @@ pub fn run() {
         .manage(Watch::default())
         .manage(AuthFlow::default())
         .manage(Jobs::default())
+        .manage(Reads::default())
         .manage(Previews::default())
         .manage(updater::UpdateState::default())
         .plugin(tauri_plugin_updater::Builder::new().build())
@@ -1146,6 +1210,7 @@ pub fn run() {
             branch_history,
             working_status,
             stage_files,
+            reset_local_changes,
             commit,
             revert_revision,
             pick_revision,
@@ -1169,6 +1234,7 @@ pub fn run() {
             nested_repositories,
             start_job,
             cancel_job,
+            cancel_read,
             watch_repository,
             instance_delete,
             instance_move,
